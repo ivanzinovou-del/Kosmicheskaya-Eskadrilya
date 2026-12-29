@@ -90,3 +90,21 @@ powerups=powerups.filter(p=>!p.dead&&p.y<H+25);if(player.superTimer>0){player.su
 if(waveLeft===0&&enemies.length===0&&!boss&&between<=0){between=100;ctx.save();ctx.textAlign='center';ctx.font='bold 27px system-ui';ctx.shadowColor='#65eaff';ctx.shadowBlur=18;ctx.fillStyle='#fff';ctx.fillText('ВОЛНА ПРОЙДЕНА!',W/2,H/2);ctx.restore()}
 if(player.inv>0)player.inv-=dt;if(Math.floor(frame)%7===0)hud();if(player.inv<=0||Math.floor(frame/4)%2===0)drawShip(player.x,player.y,spec);
 particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/25);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0);
+ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.fillText('Корпус: '+'♥'.repeat(Math.max(0,player.hp))+'♡'.repeat(Math.max(0,spec.hp-player.hp)),13,24);ctx.fillText('Турели: '+player.turrets+(player.superTimer>0?' · 2X '+Math.ceil(player.superTimer/60)+'с':''),13,44);ctx.textAlign='right';ctx.fillText(between>0?'Следующая волна…':'Врагов осталось: '+enemies.length,W-13,24);
+if(active)requestAnimationFrame(loop)}
+function burst(x,y,color){for(let i=0;i<4;i++)particles.push({x,y,vx:rand(-2.5,2.5),vy:rand(-2.5,2.5),life:rand(10,17),color,size:rand(1.4,2.5)});if(particles.length>65)particles.splice(0,particles.length-65)}
+function start(){let s=current();player={x:W/2,y:H-90,hp:s.hp,max:s.hp,inv:0,turrets:1,turretExt:0,superTimer:0,preSuperTurrets:1};boss=null;target={x:player.x,y:player.y};shots=new Array();enemies=new Array();enemyShots=new Array();powerups=new Array();particles=new Array();score=0;level=1;frame=0;fire=0;between=0;active=true;spawnWave(waveCount(1));overlay.style.display='none';hud();last=0;requestAnimationFrame(loop)}
+function renderShop(){wallet.textContent='Монеты: '+save.coins+' · Выбран: '+current().name;shipsEl.innerHTML='';ships.forEach(s=>{let owned=save.owned.includes(s.id),chosen=save.chosen===s.id,b=document.createElement('button');b.className='ship'+(chosen?' selected':'');b.innerHTML='<strong style="color:'+s.color+'">◆ '+s.name+(chosen?' ✓':'')+'</strong><small>♥ '+s.hp+' · Скорость '+s.speed+'<br>Урон '+s.damage+' · Темп '+(Math.round(60/s.rate*10)/10)+'/с<br>'+s.desc+'</small><span class="price">'+(owned?'КУПЛЕН':'🪙 '+s.price)+'</span>';b.onclick=()=>{if(owned){save.chosen=s.id;persist();renderShop()}else if(save.coins>=s.price){save.coins-=s.price;save.owned.push(s.id);save.chosen=s.id;persist();hud();renderShop()}else wallet.textContent='Не хватает монет!'};shipsEl.appendChild(b)})}
+function pointerPos(e){let r=cv.getBoundingClientRect();target.x=(e.clientX-r.left)/r.width*W;target.y=(e.clientY-r.top)/r.height*H;target.x=Math.max(25,Math.min(W-25,target.x));target.y=Math.max(H*.43,Math.min(H-35,target.y))}
+cv.addEventListener('pointerdown',e=>{if(!active)return;cv.setPointerCapture(e.pointerId);pointerPos(e)});
+cv.addEventListener('pointermove',e=>{if(!active)return;pointerPos(e)});
+document.getElementById('startBtn').onclick=start;
+document.getElementById('shopBtn').onclick=()=>{renderShop();panel.style.display='flex'};
+document.getElementById('closeShop').onclick=()=>panel.style.display='none';
+window.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+window.addEventListener('pagehide',persist);
+setInterval(()=>{if(active)persist()},5000);
+background(0);hud();
+</script>
+</body>
+</html>
