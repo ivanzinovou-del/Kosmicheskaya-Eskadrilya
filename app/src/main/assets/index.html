@@ -66,7 +66,6 @@ input[type=range]{width:100%;accent-color:#5ef2d6}
  </div>
 </div>
 
-<!-- Оверлей главного меню / выбора режима / итога боя -->
 <div id="overlay">
  <div id="message">
   <h1 id="ovTitle">КОСМИЧЕСКАЯ ЭСКАДРИЛЬЯ</h1>
@@ -78,7 +77,6 @@ input[type=range]{width:100%;accent-color:#5ef2d6}
  </div>
 </div>
 
-<!-- Выбор уровня кампании -->
 <div id="campaignModal" class="modal">
  <div class="box">
   <h2 id="campTitle">🏆 Кампания (20 уровней)</h2>
@@ -88,7 +86,6 @@ input[type=range]{width:100%;accent-color:#5ef2d6}
  </div>
 </div>
 
-<!-- Магазин -->
 <div id="shopModal" class="modal">
  <div class="box">
   <h2 id="shopTitle">🛒 Космическая верфь</h2>
@@ -98,7 +95,6 @@ input[type=range]{width:100%;accent-color:#5ef2d6}
  </div>
 </div>
 
-<!-- 3D Ангар -->
 <div id="hangarModal" class="modal">
  <div class="box">
   <h2 id="hangarTitle">🛸 3D Ангар эскадрильи</h2>
@@ -113,24 +109,23 @@ input[type=range]{width:100%;accent-color:#5ef2d6}
  </div>
 </div>
 
-<!-- Настройки -->
 <div id="settingsModal" class="modal">
  <div class="box">
   <h2 id="setTitle">⚙ Настройки</h2>
   <div class="setRow">
-   <label id="lblMusic">🎵 Саундтрек: <span id="musicState">ВКЛ</span></label>
+   <label id="lblMusic">🎵 Саундтрек: ВКЛ</label>
    <button id="toggleMusicBtn" class="primary" style="width:100%">ВКЛЮЧИТЬ / ВЫКЛЮЧИТЬ МУЗЫКУ</button>
   </div>
   <div class="setRow">
-   <label id="lblVol">🔊 Громкость: <span id="volVal">50%</span></label>
+   <label id="lblVol">🔊 Громкость: 50%</label>
    <input type="range" id="volRange" min="0" max="100" value="50">
   </div>
   <div class="setRow">
    <label id="lblLang">🌐 Язык / Мова / Language</label>
    <div class="langBtns">
-    <button data-lang="ru" id="langRu">Русский</button>
-    <button data-lang="uk" id="langUk">Українська</button>
-    <button data-lang="en" id="langEn">English</button>
+    <button id="langRu">Русский</button>
+    <button id="langUk">Українська</button>
+    <button id="langEn">English</button>
    </div>
   </div>
   <div class="foot"><button id="closeSettings">ЗАКРЫТЬ</button></div>
@@ -172,3 +167,9 @@ const i18n={
   setTitle:'⚙ Налаштування',music:'🎵 Саундтрек',on:'УВІМК',off:'ВИМК',vol:'🔊 Гучність',close:'ЗАКРИТИ',
   hull:'Корпус',turrets:'Турелі',waveClear:'СЕКТОР ЗАЧИЩЕНО!',nextWave:'Наступна хвиля...',enemiesLeft:'Ворогів',
   lostTitle:'КОРАБЕЛЬ ЗНИЩЕНО',winCampTitle:'КАМПАНІЮ ПРОЙДЕНО!',
+  winCampText:'Вітаємо! Усі 20 секторів звільнено. Нагорода: +500 монет!',
+  lostText:'Спробуй ще раз або придбай потужніший корабель на верфі.'
+ },
+ en:{
+  badge:'🚀 SQUADRON',lvl:'Lvl',pts:'Score',
+  play:'▶ PLAY',shop:'🛒 SHOP',hangar:'🛸 HANGAR',set:'⚙ SETTINGS',
