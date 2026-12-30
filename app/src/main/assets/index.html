@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Космическая эскадрилья 7.8 — AI Update</title>
+<title>Космическая эскадрилья 7.9 — Sound Update</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#080817;color:#f3f6ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
@@ -38,6 +38,11 @@ button.purple{background:linear-gradient(135deg,#6f42b5,#3c216e);border-color:#c
 .lvlBtn{padding:10px 4px;font-size:13px}
 .lvlBtn.locked{opacity:.4}
 .lvlBtn.boss{border-color:#ff6ea8;color:#ffb8d5}
+.setting{margin:15px 0;text-align:left;background:#172448;border:1px solid #465d9c;border-radius:12px;padding:12px}
+.setting label{display:block;font-weight:850;color:#d9e7ff;margin-bottom:8px}
+.setting input[type=range]{width:100%;accent-color:#65eaff}
+.setting button{width:100%}
+.settingValue{float:right;color:#8ffff0}
 </style>
 </head>
 <body>
@@ -106,8 +111,28 @@ button.purple{background:linear-gradient(135deg,#6f42b5,#3c216e);border-color:#c
 
 <div id="setPanel" class="panel">
  <div class="box" style="max-width:350px;text-align:center">
-  <h2>⚙ Настройки</h2>
-  <p>Раздел настроек (звук, музыка, язык и вибрация) будет добавлен в следующем обновлении!</p>
+  <h2>⚙ Настройки звука</h2>
+  <p>Настрой музыку, эффекты и вибрацию.</p>
+
+  <div class="setting">
+   <label>🎵 Музыка <span class="settingValue" id="musicState"></span></label>
+   <button id="musicToggle">ВКЛЮЧИТЬ МУЗЫКУ</button>
+   <input id="musicVolume" type="range" min="0" max="100" value="35">
+   <small>Громкость музыки</small>
+  </div>
+
+  <div class="setting">
+   <label>🔊 Звуковые эффекты <span class="settingValue" id="soundState"></span></label>
+   <button id="soundToggle">ВКЛЮЧИТЬ ЗВУКИ</button>
+   <input id="soundVolume" type="range" min="0" max="100" value="65">
+   <small>Громкость эффектов</small>
+  </div>
+
+  <div class="setting">
+   <label>📳 Вибрация <span class="settingValue" id="vibrationState"></span></label>
+   <button id="vibrationToggle">ВИБРАЦИЯ: ВЫКЛ</button>
+  </div>
+
   <div class="foot"><button id="closeSet">ЗАКРЫТЬ</button></div>
  </div>
 </div>
@@ -134,14 +159,24 @@ const ships=[
 
 let save={
  coins:0,owned:['scout'],chosen:'scout',
- accLvl:1,unlockedLvl:1,campDone:false,upgrades:{}
+ accLvl:1,unlockedLvl:1,campDone:false,upgrades:{},
+ settings:{
+  music:true,sound:true,vibration:false,
+  musicVolume:35,soundVolume:65
+ }
 };
 
 try{
  let v78=JSON.parse(localStorage.getItem('spaceSquadSave78'));
  let v77=JSON.parse(localStorage.getItem('spaceSquadSave'));
- if(v78&&Array.isArray(v78.owned))save={...save,...v78};
- else if(v77&&Array.isArray(v77.owned)){
+ if(v78&&Array.isArray(v78.owned)){
+  save={...save,...v78};
+  save.settings={
+   music:true,sound:true,vibration:false,
+   musicVolume:35,soundVolume:65,
+   ...(v78.settings||{})
+  };
+ }else if(v77&&Array.isArray(v77.owned)){
   save={...save,coins:v77.coins||0,owned:v77.owned,chosen:v77.chosen||'scout'};
  }
 }catch(e){}
@@ -153,6 +188,162 @@ function persist(){
 function current(){
  return ships.find(s=>s.id===save.chosen)||ships[0];
 }
+
+/* ЗВУКОВАЯ СИСТЕМА */
+let audioCtx=null;
+let musicTimer=null;
+let musicStep=0;
+
+function audioReady(){
+ if(!audioCtx){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return false;
+  audioCtx=new AC();
+ }
+ if(audioCtx.state==='suspended')audioCtx.resume();
+ return true;
+}
+
+function tone(freq,duration,type='sine',volume=.1,slide=0){
+ if(!audioReady()||!save.settings.sound)return;
+ const o=audioCtx.createOscillator();
+ const gain=audioCtx.createGain();
+ const now=audioCtx.currentTime;
+ const level=volume*(save.settings.soundVolume/100);
+ if(level<=0)return;
+
+ o.type=type;
+ o.frequency.setValueAtTime(freq,now);
+ if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),now+duration);
+ gain.gain.setValueAtTime(level,now);
+ gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+ o.connect(gain);
+ gain.connect(audioCtx.destination);
+ o.start(now);
+ o.stop(now+duration+.02);
+}
+
+function playSound(kind){
+ if(!save.settings.sound)return;
+ if(kind==='shoot')tone(620,.055,'square',.035,-260);
+ if(kind==='hit')tone(190,.09,'triangle',.07,-90);
+ if(kind==='explosion'){
+  tone(110,.22,'sawtooth',.12,-75);
+  setTimeout(()=>tone(65,.18,'triangle',.08,-30),55);
+ }
+ if(kind==='power') {
+  tone(520,.12,'sine',.08,260);
+  setTimeout(()=>tone(780,.16,'sine',.07,300),90);
+ }
+ if(kind==='boss')tone(95,.3,'sawtooth',.09,120);
+ if(kind==='damage')tone(240,.18,'triangle',.1,-150);
+ if(kind==='win') {
+  tone(523,.18,'sine',.08,0);
+  setTimeout(()=>tone(659,.2,'sine',.08,0),150);
+  setTimeout(()=>tone(784,.3,'sine',.08,0),310);
+ }
+}
+
+const musicNotes=[130.81,164.81,196,164.81,146.83,174.61,220,174.61];
+
+function musicTick(){
+ if(!save.settings.music||!audioReady())return;
+ const note=musicNotes[musicStep%musicNotes.length];
+ const now=audioCtx.currentTime;
+ const gain=audioCtx.createGain();
+ const osc=audioCtx.createOscillator();
+ const volume=save.settings.musicVolume/100*.045;
+ osc.type='triangle';
+ osc.frequency.setValueAtTime(note,now);
+ gain.gain.setValueAtTime(volume,now);
+ gain.gain.exponentialRampToValueAtTime(.001,now+.38);
+ osc.connect(gain);
+ gain.connect(audioCtx.destination);
+ osc.start(now);
+ osc.stop(now+.4);
+
+ if(musicStep%4===0){
+  const bass=audioCtx.createOscillator();
+  const bg=audioCtx.createGain();
+  bass.type='sine';
+  bass.frequency.value=note/2;
+  bg.gain.setValueAtTime(volume*.8,now);
+  bg.gain.exponentialRampToValueAtTime(.001,now+.35);
+  bass.connect(bg);
+  bg.connect(audioCtx.destination);
+  bass.start(now);
+  bass.stop(now+.37);
+ }
+ musicStep++;
+}
+
+function updateMusic(){
+ if(musicTimer){
+  clearInterval(musicTimer);
+  musicTimer=null;
+ }
+ if(save.settings.music&&save.settings.musicVolume>0&&audioReady()){
+  musicTick();
+  musicTimer=setInterval(musicTick,420);
+ }
+}
+
+function vibrate(pattern=25){
+ if(save.settings.vibration&&navigator.vibrate){
+  navigator.vibrate(pattern);
+ }
+}
+
+function updateSettingsUI(){
+ const s=save.settings;
+ document.getElementById('musicState').textContent=s.music?'ВКЛ':'ВЫКЛ';
+ document.getElementById('soundState').textContent=s.sound?'ВКЛ':'ВЫКЛ';
+ document.getElementById('vibrationState').textContent=s.vibration?'ВКЛ':'ВЫКЛ';
+
+ document.getElementById('musicToggle').textContent=
+  s.music?'ВЫКЛЮЧИТЬ МУЗЫКУ':'ВКЛЮЧИТЬ МУЗЫКУ';
+ document.getElementById('soundToggle').textContent=
+  s.sound?'ВЫКЛЮЧИТЬ ЗВУКИ':'ВКЛЮЧИТЬ ЗВУКИ';
+ document.getElementById('vibrationToggle').textContent=
+  s.vibration?'ВИБРАЦИЯ: ВКЛ':'ВИБРАЦИЯ: ВЫКЛ';
+
+ document.getElementById('musicVolume').value=s.musicVolume;
+ document.getElementById('soundVolume').value=s.soundVolume;
+}
+
+document.getElementById('musicToggle').onclick=()=>{
+ audioReady();
+ save.settings.music=!save.settings.music;
+ updateMusic();
+ updateSettingsUI();
+ persist();
+};
+
+document.getElementById('soundToggle').onclick=()=>{
+ audioReady();
+ save.settings.sound=!save.settings.sound;
+ updateSettingsUI();
+ persist();
+ if(save.settings.sound)playSound('power');
+};
+
+document.getElementById('vibrationToggle').onclick=()=>{
+ save.settings.vibration=!save.settings.vibration;
+ updateSettingsUI();
+ persist();
+ vibrate(35);
+};
+
+document.getElementById('musicVolume').oninput=e=>{
+ save.settings.musicVolume=Number(e.target.value);
+ updateMusic();
+ persist();
+};
+
+document.getElementById('soundVolume').oninput=e=>{
+ save.settings.soundVolume=Number(e.target.value);
+ persist();
+};
 
 let player,shots,enemies,enemyShots,powerups,particles;
 let stars=[],nebula=[],boss=null;
@@ -247,6 +438,7 @@ function shoot(){
  let s=current();
  if(--fire<=0){
   fire=s.rate;
+  playSound('shoot');
   const patterns={
    pulse:[[0,0]],spread:[[-1,-.34],[1,.34]],
    heavy:[[0,0]],twin:[[-1,0],[1,0]],
@@ -311,8 +503,6 @@ function spawnEnemy(idx=0){
   pointX:rand(35,W-35),
   pointY:rand(45,H*.48),
   waitTimer:0,
-
-  // Начальный строй, затем самостоятельный полёт.
   formationTimer:isInterceptor?90:0,
   flightSpeed:isInterceptor?rand(.85,1.15):1
  });
@@ -334,6 +524,7 @@ function spawnBoss(){
   hp:110+level*16,maxHp:110+level*16,
   phase:0,shotTimer:90
  };
+ playSound('boss');
 }
 
 function hit(a,b,r){
@@ -343,6 +534,8 @@ function hit(a,b,r){
 function finish(won=false){
  active=false;
  pointerDown=false;
+ if(won)playSound('win');
+ else playSound('damage');
  let bonusText='';
 
  if(mode==='endless'&&runCoins>0){
@@ -367,313 +560,319 @@ function finish(won=false){
  document.getElementById('ovSub').textContent=
   'Сектор: '+level+' · Очки: '+score+'.'+bonusText;
 }function background(dt){
- let g=ctx.createLinearGradient(0,0,W,H);
- g.addColorStop(0,'#111b54');
- g.addColorStop(.45,'#351451');
- g.addColorStop(1,'#071d3c');
- ctx.fillStyle=g;
- ctx.fillRect(0,0,W,H);
+let g=ctx.createLinearGradient(0,0,W,H);
+g.addColorStop(0,'#111b54');
+g.addColorStop(.45,'#351451');
+g.addColorStop(1,'#071d3c');
+ctx.fillStyle=g;
+ctx.fillRect(0,0,W,H);
 
- nebula.forEach(n=>{
-  n.y+=n.v*dt;
-  if(n.y>H+100)n.y=-100;
-  ctx.globalAlpha=.06;
-  ctx.fillStyle=n.color;
-  ctx.beginPath();
-  ctx.arc(n.x,n.y,n.r*.75,0,Math.PI*2);
-  ctx.fill();
- });
+nebula.forEach(n=>{
+n.y+=n.vdt;
+if(n.y>H+100)n.y=-100;
+ctx.globalAlpha=.06;
+ctx.fillStyle=n.color;
+ctx.beginPath();
+ctx.arc(n.x,n.y,n.r.75,0,Math.PI*2);
+ctx.fill();
+});
 
- ctx.globalAlpha=1;
+ctx.globalAlpha=1;
 
- stars.forEach(s=>{
-  s.y+=s.v*dt;
-  if(s.y>H){
-   s.y=0;
-   s.x=rand(0,W);
-  }
-  ctx.globalAlpha=s.a;
-  ctx.fillStyle=s.color;
-  ctx.beginPath();
-  ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
-  ctx.fill();
- });
+stars.forEach(s=>{
+s.y+=s.vdt;
+if(s.y>H){
+s.y=0;
+s.x=rand(0,W);
+}
+ctx.globalAlpha=s.a;
+ctx.fillStyle=s.color;
+ctx.beginPath();
+ctx.arc(s.x,s.y,s.r,0,Math.PI2);
+ctx.fill();
+});
 
- ctx.globalAlpha=1;
+ctx.globalAlpha=1;
 }
 
 function loop(t){
- if(!active)return;
+if(!active)return;
 
- let dt=Math.min((t-last)/16.67||1,2);
- last=t;
- frame+=dt;
- background(dt);
+let dt=Math.min((t-last)/16.67||1,2);
+last=t;
+frame+=dt;
+background(dt);
 
- let spec=current();
- let dx=target.x-player.x;
- let dy=target.y-player.y;
- let dist=Math.hypot(dx,dy);
- let step=spec.speed*1.65*dt;
+let spec=current();
+let dx=target.x-player.x;
+let dy=target.y-player.y;
+let dist=Math.hypot(dx,dy);
+let step=spec.speed1.65dt;
 
- if(dist>step){
-  player.x+=dx/dist*step;
-  player.y+=dy/dist*step;
- }else{
-  player.x=target.x;
-  player.y=target.y;
- }
+if(dist>step){
+player.x+=dx/diststep;
+player.y+=dy/diststep;
+}else{
+player.x=target.x;
+player.y=target.y;
+}
 
- player.x=Math.max(25,Math.min(W-25,player.x));
- player.y=Math.max(H*.43,Math.min(H-35,player.y));
+player.x=Math.max(25,Math.min(W-25,player.x));
+player.y=Math.max(H*.43,Math.min(H-35,player.y));
 
- player.turretExt+=
-  ((player.turrets>1?1:0)-player.turretExt)*.12*dt;
+player.turretExt+=
+((player.turrets>1?1:0)-player.turretExt).12dt;
 
- shoot();
+shoot();
 
- shots.forEach(b=>{
-  b.x+=(b.vx||0)*dt;
-  b.y+=(b.vy||-10)*dt;
+shots.forEach(b=>{
+b.x+=(b.vx||0)*dt;
+b.y+=(b.vy||-10)*dt;
 
-  ctx.save();
-  ctx.translate(b.x,b.y);
-  ctx.rotate(Math.atan2(b.vx||0,-(b.vy||-10)));
-  ctx.fillStyle=b.color||'#68faff';
-  ctx.strokeStyle='#fff';
-  ctx.lineWidth=1;
+ctx.save();
+ctx.translate(b.x,b.y);
+ctx.rotate(Math.atan2(b.vx||0,-(b.vy||-10)));
+ctx.fillStyle=b.color||'#68faff';
+ctx.strokeStyle='#fff';
+ctx.lineWidth=1;
 
-  ctx.beginPath();
-  ctx.ellipse(
-   0,0,
-   b.kind==='heavy'?5:3,
-   b.kind==='heavy'?13:10,
-   0,0,Math.PI*2
-  );
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
- });
+ctx.beginPath();
+ctx.ellipse(
+0,0,
+b.kind==='heavy'?5:3,
+b.kind==='heavy'?13:10,
+0,0,Math.PI*2
+);
+ctx.fill();
+ctx.stroke();
+ctx.restore();
+});
 
- shots=shots.filter(b=>
-  b.y>-25&&b.x>-25&&b.x<W+25
- );
+shots=shots.filter(b=>
+b.y>-25&&b.x>-25&&b.x<W+25
+);
 
- if(between>0){
-  between-=dt;
+if(between>0){
+between-=dt;
 
-  if(between<=0){
-   if(mode==='campaign'&&level>=20){
-    finish(true);
-    return;
-   }
+if(between<=0){
+if(mode==='campaign'&&level>=20){
+finish(true);
+return;
+}
 
-   level++;
+level++;
 
-   if(mode==='campaign'&&level>save.unlockedLvl){
-    save.unlockedLvl=level;
-    persist();
-   }
+if(mode==='campaign'&&level>save.unlockedLvl){
+save.unlockedLvl=level;
+persist();
+}
 
-   if(level%10===0)spawnBoss();
-   else spawnWave(waveCount(level));
+if(level%10===0)spawnBoss();
+else spawnWave(waveCount(level));
 
-   hud();
-  }
- }
+hud();
+}
+}
 
- /* ДВИЖЕНИЕ И ИИ ВРАГОВ */
- enemies.forEach(e=>{
+/* ДВИЖЕНИЕ И ИИ ВРАГОВ */
+enemies.forEach(e=>{
 
-  if(e.entering){
-   e.y+=2.4*dt;
+if(e.entering){
+e.y+=2.4*dt;
 
-   if(e.y>=e.baseY){
-    e.y=e.baseY;
-    e.entering=false;
+if(e.y>=e.baseY){
+e.y=e.baseY;
+e.entering=false;
 
-    if(e.ai!=='interceptor'){
-     e.pointX=rand(35,W-35);
-     e.pointY=rand(45,H*.48);
-    }
-   }
-  }
+if(e.ai!=='interceptor'){  
+ e.pointX=rand(35,W-35);  
+ e.pointY=rand(45,H*.48);  
+}
 
-  else if(e.ai==='interceptor'){
+}
+}
 
-   if(e.formationTimer>0){
-    // Первые полторы секунды держат ровную колонну.
-    e.formationTimer=Math.max(0,e.formationTimer-dt);
-    e.x+=e.speed*2.2*dt;
-    e.y=e.baseY;
-   }
+else if(e.ai==='interceptor'){
 
-   else{
-    // После построения каждый летит самостоятельно.
-    e.x+=e.speed*2.2*e.flightSpeed*dt;
-    e.phase+=.025*dt;
-    e.y=e.baseY+Math.sin(e.phase)*24;
+if(e.formationTimer>0){
+// Первые полторы секунды держат ровную колонну.
+e.formationTimer=Math.max(0,e.formationTimer-dt);
+e.x+=e.speed2.2dt;
+e.y=e.baseY;
+}
 
-    // Возврат за левый край без поиска соседей.
-    if(e.x>W+35){
-     e.x=-35;
-     e.baseY=rand(65,H*.38);
-     e.y=e.baseY;
-     e.phase=rand(0,Math.PI*2);
-     e.flightSpeed=rand(.85,1.15);
-    }
-   }
-  }
+else{
+// После построения каждый летит самостоятельно.
+e.x+=e.speed2.2e.flightSpeeddt;
+e.phase+=.025dt;
+e.y=e.baseY+Math.sin(e.phase)*24;
 
-  else{
-   e.phase+=.018*dt;
+// Возврат за левый край без поиска соседей.  
+if(e.x>W+35){  
+ e.x=-35;  
+ e.baseY=rand(65,H*.38);  
+ e.y=e.baseY;  
+ e.phase=rand(0,Math.PI*2);  
+ e.flightSpeed=rand(.85,1.15);  
+}
 
-   if(e.waitTimer>0){
-    e.waitTimer=Math.max(0,e.waitTimer-dt);
+}
+}
 
-    if(e.waitTimer===0){
-     e.pointX=rand(35,W-35);
-     e.pointY=rand(45,H*.48);
-    }
-   }
+else{
+e.phase+=.018*dt;
 
-   else{
-    let moveX=e.pointX-e.x;
-    let moveY=e.pointY-e.y;
-    let distance=Math.hypot(moveX,moveY);
-    let speed=e.speed*1.5*dt;
+if(e.waitTimer>0){
+e.waitTimer=Math.max(0,e.waitTimer-dt);
 
-    if(distance<=speed+2){
-     e.x=e.pointX;
-     e.y=e.pointY;
-     e.waitTimer=120;
-    }
+if(e.waitTimer===0){  
+ e.pointX=rand(35,W-35);  
+ e.pointY=rand(45,H*.48);  
+}
 
-    else if(distance>0){
-     e.x+=moveX/distance*speed;
-     e.y+=moveY/distance*speed;
-    }
-   }
-  }
+}
 
-  drawShip(e.x,e.y,e,.82,true);
+else{
+let moveX=e.pointX-e.x;
+let moveY=e.pointY-e.y;
+let distance=Math.hypot(moveX,moveY);
+let speed=e.speed1.5dt;
 
-  /* АТАКИ ВРАГОВ */
-  if(e.shoot&&!e.entering){
-   e.shotTimer-=dt;
+if(distance<=speed+2){  
+ e.x=e.pointX;  
+ e.y=e.pointY;  
+ e.waitTimer=120;  
+}  
 
-   if(e.shotTimer<=0){
-    const difficulty=Math.min(1.4,level*.035);
-    const aimX=player.x-e.x;
-    const aimY=player.y-e.y;
-    const aimLength=Math.max(1,Math.hypot(aimX,aimY));
+else if(distance>0){  
+ e.x+=moveX/distance*speed;  
+ e.y+=moveY/distance*speed;  
+}
 
-    if(e.ai==='interceptor'){
-     enemyShots.push({
-      x:e.x,y:e.y+15,
-      vx:aimX/aimLength*(2.5+difficulty),
-      vy:aimY/aimLength*(2.5+difficulty)
-     });
-     e.shotTimer=rand(145,195);
-    }
+}
+}
 
-    else if(e.ai==='tank'){
-     enemyShots.push({
-      x:e.x,y:e.y+18,
-      vx:0,vy:2.3+difficulty
-     });
-     e.shotTimer=rand(190,245);
-    }
+drawShip(e.x,e.y,e,.82,true);
 
-    else if(e.ai==='ghost'){
-     let speed=2.35+difficulty;
+/* АТАКИ ВРАГОВ */
+if(e.shoot&&!e.entering){
+e.shotTimer-=dt;
 
-     enemyShots.push(
-      {
-       x:e.x-9,y:e.y+14,
-       vx:aimX/aimLength*speed-.65,
-       vy:aimY/aimLength*speed
-      },
-      {
-       x:e.x+9,y:e.y+14,
-       vx:aimX/aimLength*speed+.65,
-       vy:aimY/aimLength*speed
-      }
-     );
+if(e.shotTimer<=0){
+const difficulty=Math.min(1.4,level*.035);
+const aimX=player.x-e.x;
+const aimY=player.y-e.y;
+const aimLength=Math.max(1,Math.hypot(aimX,aimY));
 
-     // Призрак стреляет примерно раз в 4–5 секунд.
-     e.shotTimer=rand(260,330);
-    }
+if(e.ai==='interceptor'){  
+ enemyShots.push({  
+  x:e.x,y:e.y+15,  
+  vx:aimX/aimLength*(2.5+difficulty),  
+  vy:aimY/aimLength*(2.5+difficulty)  
+ });  
+ e.shotTimer=rand(145,195);  
+}  
 
-    if(e.ai!=='ghost'){
-     e.shotTimer=Math.max(85,e.shotTimer-level*2);
-    }
-   }
-  }
- });
+else if(e.ai==='tank'){  
+ enemyShots.push({  
+  x:e.x,y:e.y+18,  
+  vx:0,vy:2.3+difficulty  
+ });  
+ e.shotTimer=rand(190,245);  
+}  
 
- /* ПОПАДАНИЯ ИГРОКА */
- for(let i=0;i<shots.length;i++){
-  const b=shots[i];
-  if(b.dead)continue;
+else if(e.ai==='ghost'){  
+ let speed=2.35+difficulty;  
 
-  let hitDone=false;
+ enemyShots.push(  
+  {  
+   x:e.x-9,y:e.y+14,  
+   vx:aimX/aimLength*speed-.65,  
+   vy:aimY/aimLength*speed  
+  },  
+  {  
+   x:e.x+9,y:e.y+14,  
+   vx:aimX/aimLength*speed+.65,  
+   vy:aimY/aimLength*speed  
+  }  
+ );  
 
-  for(let j=0;j<enemies.length;j++){
-   const e=enemies[j];
-   if(e.dead||e.y<-15)continue;
+ // Призрак стреляет примерно раз в 4–5 секунд.  
+ e.shotTimer=rand(260,330);  
+}  
 
-   if((b.x-e.x)**2+(b.y-e.y)**2<22*22){
-    b.dead=true;
-    hitDone=true;
-    e.hp-=b.damage;
+if(e.ai!=='ghost'){  
+ e.shotTimer=Math.max(85,e.shotTimer-level*2);  
+}
 
-    burst(b.x,b.y,'#8fffff');
+}
+}
+});
 
-    if(e.hp<=0){
-     e.dead=true;
-     score+=e.score;
+/* ПОПАДАНИЯ ИГРОКА */
+for(let i=0;i<shots.length;i++){
+const b=shots[i];
+if(b.dead)continue;
 
-     let gain=Math.max(4,Math.round(e.score/3)+level);
+let hitDone=false;
 
-     if(mode==='endless')runCoins+=gain;
-     else save.coins+=gain;
+for(let j=0;j<enemies.length;j++){
+const e=enemies[j];
+if(e.dead||e.y<-15)continue;
 
-     burst(e.x,e.y,e.color);
+if((b.x-e.x)**2+(b.y-e.y)**2<22*22){
+b.dead=true;
+hitDone=true;
+e.hp-=b.damage;
 
-     if(
-      (player.superTimer>0?player.preSuperTurrets:player.turrets)<6&&
-      Math.random()<.11
-     ){
-      powerups.push({
-       x:e.x,y:e.y,vy:2.1,
-       phase:rand(0,6),kind:'turret'
-      });
-     }
+burst(b.x,b.y,'#8fffff');  
 
-     if(Math.random()<.02){
-      powerups.push({
-       x:e.x+rand(-12,12),y:e.y,
-       vy:2,phase:rand(0,6),kind:'super'
-      });
-     }
-    }
+if(e.hp<=0){  
+ e.dead=true;  
+ score+=e.score;  
 
-    break;
-   }
-  }
+ let gain=Math.max(4,Math.round(e.score/3)+level);  
 
-  if(!hitDone&&!b.dead&&boss&&boss.y>0){
-   if((b.x-boss.x)**2+(b.y-boss.y)**2<65*65){
-    boss.hp-=b.damage;
-    b.dead=true;
-    burst(b.x,b.y,'#ff9bdb');
-   }
-  }
- }
+ if(mode==='endless')runCoins+=gain;  
+ else save.coins+=gain;  
 
- shots=shots.filter(b=>!b.dead);
- enemies=enemies.filter(e=>!e.dead); /* ВРАЖЕСКИЕ СНАРЯДЫ */
+ burst(e.x,e.y,e.color);  
+
+ if(  
+  (player.superTimer>0?player.preSuperTurrets:player.turrets)<6&&  
+  Math.random()<.11  
+ ){  
+  powerups.push({  
+   x:e.x,y:e.y,vy:2.1,  
+   phase:rand(0,6),kind:'turret'  
+  });  
+ }  
+
+ if(Math.random()<.02){  
+  powerups.push({  
+   x:e.x+rand(-12,12),y:e.y,  
+   vy:2,phase:rand(0,6),kind:'super'  
+  });  
+ }  
+}  
+
+break;
+
+}
+}
+
+if(!hitDone&&!b.dead&&boss&&boss.y>0){
+if((b.x-boss.x)**2+(b.y-boss.y)**2<65*65){
+boss.hp-=b.damage;
+b.dead=true;
+burst(b.x,b.y,'#ff9bdb');
+}
+}
+}
+
+shots=shots.filter(b=>!b.dead);
+enemies=enemies.filter(e=>!e.dead); /* ВРАЖЕСКИЕ СНАРЯДЫ */
  for(let i=0;i<enemyShots.length;i++){
   const b=enemyShots[i];
 
@@ -697,6 +896,8 @@ function loop(t){
    player.inv=55;
 
    burst(player.x,player.y,'#ff7189');
+   playSound('damage');
+   vibrate([45,35,45]);
 
    if(player.hp<=0){
     finish(false);
@@ -778,6 +979,8 @@ function loop(t){
 
   if(boss.hp<=0){
    burst(boss.x,boss.y,'#ff70c0');
+   playSound('explosion');
+   vibrate(100);
    score+=300;
 
    if(mode==='endless')runCoins+=120;
@@ -821,6 +1024,8 @@ function loop(t){
 
   if(hit(p,player,27)){
    p.dead=true;
+   playSound('power');
+   vibrate(35);
 
    if(p.kind==='super'){
     if(player.superTimer<=0){
@@ -914,7 +1119,17 @@ function loop(t){
  );
 
  if(active)requestAnimationFrame(loop);
-}function burst(x,y,color){
+    }function burst(x,y,color){
+ if(color==='#8fffff'||color==='#ff9bdb'){
+  playSound('hit');
+ }else if(color==='#ffe36a'||color==='#62fff0'){
+  playSound('power');
+ }else if(color==='#ff7189'){
+  playSound('damage');
+ }else{
+  playSound('explosion');
+ }
+
  for(let i=0;i<4;i++){
   particles.push({
    x,y,
@@ -932,6 +1147,9 @@ function loop(t){
 }
 
 function start(m='endless',lvl=1){
+ audioReady();
+ updateMusic();
+
  mode=m;
  level=lvl;
  campFullRun=(m==='campaign'&&lvl===1);
@@ -1102,6 +1320,8 @@ cv.addEventListener('pointermove',e=>{
 
 /* КНОПКИ МЕНЮ */
 document.getElementById('btnPlay').onclick=()=>{
+ audioReady();
+ updateMusic();
  document.getElementById('modePanel').style.display='flex';
 };
 
@@ -1142,6 +1362,8 @@ document.getElementById('closeHangar').onclick=()=>{
 };
 
 document.getElementById('btnSet').onclick=()=>{
+ audioReady();
+ updateSettingsUI();
  document.getElementById('setPanel').style.display='flex';
 };
 
@@ -1151,15 +1373,30 @@ document.getElementById('closeSet').onclick=()=>{
 
 /* СОХРАНЕНИЯ */
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)persist();
+ if(document.hidden){
+  persist();
+  if(musicTimer){
+   clearInterval(musicTimer);
+   musicTimer=null;
+  }
+ }else if(save.settings.music){
+  updateMusic();
+ }
 });
 
-window.addEventListener('pagehide',persist);
+window.addEventListener('pagehide',()=>{
+ persist();
+ if(musicTimer){
+  clearInterval(musicTimer);
+  musicTimer=null;
+ }
+});
 
 setInterval(()=>{
  if(active)persist();
 },5000);
 
+updateSettingsUI();
 background(0);
 hud();
 </script>
