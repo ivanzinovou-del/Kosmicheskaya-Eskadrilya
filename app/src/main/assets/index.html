@@ -175,16 +175,7 @@ for(let i=0;i<4;i++){
   x:rand(60,W-60),y:rand(0,H),
   r:rand(110,180),v:rand(.15,.3),color:'#4a257a'
  });
-}
-
-function hud(){
- accEl.textContent='Акк: '+save.accLvl+' ур.';
- scoreEl.textContent='Очки: '+score;
- coinsEl.textContent='🪙 '+(save.coins+(mode==='endless'&&active?runCoins:0));
- levelEl.textContent='Сектор: '+level+(mode==='campaign'?'/20':'');
-}
-
-function drawShip(x,y,s,scale=1,enemy=false){
+}function drawShip(x,y,s,scale=1,enemy=false){
  ctx.save();
  ctx.translate(x,y);
  ctx.scale(scale,scale);
@@ -281,7 +272,9 @@ function shoot(){
    });
   }
  }
-}/* ИИ ВРАГОВ */
+}
+
+/* ИИ ВРАГОВ */
 function spawnEnemy(idx=0){
  const pool=[
   {name:'Разведчик',color:'#ff668b',shape:'dart',hp:1.2,speed:1.25,shoot:false,score:12,ai:'scout'},
@@ -290,29 +283,31 @@ function spawnEnemy(idx=0){
   {name:'Призрак',color:'#d18bff',shape:'twin',hp:2.6,speed:1.8,shoot:true,score:28,ai:'ghost'}
  ];
 
- const choices=level<2?[0,0,1,2]:level<4?[0,1,1,2,3]:[0,1,2,3,3];
+ const choices=[0,1,1,1,2,3];
  const e=pool[choices[Math.floor(Math.random()*choices.length)]];
- const targetY=rand(45,H*.48);
  const isInterceptor=e.ai==='interceptor';
+
+ const line=enemies.filter(v=>v.ai==='interceptor');
+ const targetY=isInterceptor
+  ?(line.length?line[0].baseY:rand(65,H*.35))
+  :rand(45,H*.48);
+
  const scaledHp=e.hp+(level-1)*.25;
+ const initialShotTimer=e.ai==='ghost'?rand(260,330):rand(130,220);
 
  enemies.push({
   ...e,
   hp:scaledHp,
   maxHp:scaledHp,
-  x:isInterceptor?-35:rand(38,W-38),
+  x:isInterceptor?-35-line.length*52:rand(38,W-38),
   y:isInterceptor?targetY:-35-idx*38,
   baseY:targetY,
   entering:!isInterceptor,
   phase:rand(0,6),
   direction:Math.random()<.5?-1:1,
-  shotTimer:rand(130,220),
-
-  // Собственная точка назначения для каждого врага.
+  shotTimer:initialShotTimer,
   pointX:rand(35,W-35),
   pointY:rand(45,H*.48),
-
-  // Время остановки после достижения точки.
   waitTimer:0
  });
 }
@@ -365,9 +360,7 @@ function finish(won=false){
 
  document.getElementById('ovSub').textContent=
   'Сектор: '+level+' · Очки: '+score+'.'+bonusText;
-}
-
-function background(dt){
+}function background(dt){
  let g=ctx.createLinearGradient(0,0,W,H);
  g.addColorStop(0,'#111b54');
  g.addColorStop(.45,'#351451');
@@ -483,7 +476,7 @@ function loop(t){
   }
  }
 
- /* НОВАЯ СИСТЕМА ДВИЖЕНИЯ ВРАГОВ */
+ /* ДВИЖЕНИЕ И ИИ ВРАГОВ */
  enemies.forEach(e=>{
 
   if(e.entering){
@@ -493,7 +486,6 @@ function loop(t){
     e.y=e.baseY;
     e.entering=false;
 
-    // После появления выбирается первая точка.
     if(e.ai!=='interceptor'){
      e.pointX=rand(35,W-35);
      e.pointY=rand(45,H*.48);
@@ -503,28 +495,30 @@ function loop(t){
 
   else if(e.ai==='interceptor'){
 
-   // Оранжевые перехватчики летят без остановок.
+   // Оранжевые летят непрерывной колонной.
    e.x+=e.speed*2.2*dt;
-
-   // Небольшое вертикальное покачивание.
    e.y=e.baseY+Math.sin(frame*.025+e.phase)*18;
 
-   // Вылетел справа — появляется слева.
+   // Возвращаем корабль за последним участником колонны.
    if(e.x>W+35){
-    e.x=-35;
-    e.baseY=rand(45,H*.48);
+    const others=enemies.filter(
+     v=>v!==e&&v.ai==='interceptor'
+    );
+
+    const tailX=others.length
+     ?Math.min(...others.map(v=>v.x))
+     :-35;
+
+    e.x=tailX-52;
    }
   }
 
   else{
-
    e.phase+=.018*dt;
 
-   // Если враг остановился, отсчитываем две секунды.
    if(e.waitTimer>0){
     e.waitTimer=Math.max(0,e.waitTimer-dt);
 
-    // Новую цель выбираем только после окончания паузы.
     if(e.waitTimer===0){
      e.pointX=rand(35,W-35);
      e.pointY=rand(45,H*.48);
@@ -540,8 +534,6 @@ function loop(t){
     if(distance<=speed+2){
      e.x=e.pointX;
      e.y=e.pointY;
-
-     // Остановка ровно на 2 секунды.
      e.waitTimer=120;
     }
 
@@ -554,7 +546,7 @@ function loop(t){
 
   drawShip(e.x,e.y,e,.82,true);
 
-  /* АТАКИ РАЗНЫХ ТИПОВ */
+  /* АТАКИ ВРАГОВ */
   if(e.shoot&&!e.entering){
    e.shotTimer-=dt;
 
@@ -597,10 +589,13 @@ function loop(t){
       }
      );
 
-     e.shotTimer=rand(175,225);
+     // Призрак теперь стреляет примерно раз в 4–5 секунд.
+     e.shotTimer=rand(260,330);
     }
 
-    e.shotTimer=Math.max(85,e.shotTimer-level*2);
+    if(e.ai!=='ghost'){
+     e.shotTimer=Math.max(85,e.shotTimer-level*2);
+    }
    }
   }
  }); /* ПОПАДАНИЯ ИГРОКА */
@@ -907,9 +902,7 @@ function loop(t){
  );
 
  if(active)requestAnimationFrame(loop);
-}
-
-function burst(x,y,color){
+}function burst(x,y,color){
  for(let i=0;i<4;i++){
   particles.push({
    x,y,
@@ -1057,9 +1050,7 @@ function renderHangar(){
 
   el.appendChild(b);
  });
-}
-
-/* УПРАВЛЕНИЕ ПАЛЬЦЕМ */
+}/* УПРАВЛЕНИЕ ПАЛЬЦЕМ */
 function pointerPos(e){
  let r=cv.getBoundingClientRect();
 
@@ -1145,9 +1136,7 @@ window.addEventListener('pagehide',persist);
 
 setInterval(()=>{
  if(active)persist();
-},5000);
-
-background(0);
+},5000);background(0);
 hud();
 </script>
 </body>
