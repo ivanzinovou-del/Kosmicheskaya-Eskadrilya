@@ -310,7 +310,8 @@ function spawnEnemy(idx=0){
   shotTimer:initialShotTimer,
   pointX:rand(35,W-35),
   pointY:rand(45,H*.48),
-  waitTimer:0
+  waitTimer:0,
+  lineSlot:isInterceptor?line.length:null
  });
 }
 
@@ -497,21 +498,33 @@ function loop(t){
 
   else if(e.ai==='interceptor'){
 
-   // Оранжевые летят непрерывной колонной.
+   // Все перехватчики летят с одинаковой скоростью.
    e.x+=e.speed*2.2*dt;
    e.y=e.baseY+Math.sin(frame*.025+e.phase)*18;
 
-   // Возвращаем корабль за последним участником колонны.
+   // Постоянная очередь: возвращается только ведущий.
    if(e.x>W+35){
-    const others=enemies.filter(
-     v=>v!==e&&v.ai==='interceptor'
-    );
 
-    const tailX=others.length
-     ?Math.min(...others.map(v=>v.x))
-     :-35;
+    const line=enemies
+     .filter(v=>v.ai==='interceptor'&&!v.dead)
+     .sort((a,b)=>a.lineSlot-b.lineSlot);
 
-    e.x=tailX-52;
+    if(line.length===1){
+     // Если корабль остался один.
+     e.x=-35;
+     e.lineSlot=0;
+    }
+
+    else if(line.length>1&&line[0]===e){
+     // Последний корабль колонны.
+     const tail=line[line.length-1];
+
+     // Ставим ведущий корабль позади хвоста.
+     e.x=tail.x-52;
+
+     // Переносим его в конец очереди.
+     e.lineSlot=tail.lineSlot+1;
+    }
    }
   }
 
@@ -663,9 +676,7 @@ function loop(t){
  }
 
  shots=shots.filter(b=>!b.dead);
- enemies=enemies.filter(e=>!e.dead);
-
- /* ВРАЖЕСКИЕ СНАРЯДЫ */
+ enemies=enemies.filter(e=>!e.dead); /* ВРАЖЕСКИЕ СНАРЯДЫ */
  for(let i=0;i<enemyShots.length;i++){
   const b=enemyShots[i];
 
@@ -906,7 +917,7 @@ function loop(t){
  );
 
  if(active)requestAnimationFrame(loop);
-     }function burst(x,y,color){
+}function burst(x,y,color){
  for(let i=0;i<4;i++){
   particles.push({
    x,y,
