@@ -305,13 +305,16 @@ function spawnEnemy(idx=0){
   y:isInterceptor?targetY:-35-idx*38,
   baseY:targetY,
   entering:!isInterceptor,
-  phase:rand(0,6),
+  phase:isInterceptor?0:rand(0,6),
   direction:Math.random()<.5?-1:1,
   shotTimer:initialShotTimer,
   pointX:rand(35,W-35),
   pointY:rand(45,H*.48),
   waitTimer:0,
-  lineSlot:isInterceptor?line.length:null
+
+  // Начальный строй, затем самостоятельный полёт.
+  formationTimer:isInterceptor?90:0,
+  flightSpeed:isInterceptor?rand(.85,1.15):1
  });
 }
 
@@ -498,32 +501,26 @@ function loop(t){
 
   else if(e.ai==='interceptor'){
 
-   // Все перехватчики летят с одинаковой скоростью.
-   e.x+=e.speed*2.2*dt;
-   e.y=e.baseY+Math.sin(frame*.025+e.phase)*18;
+   if(e.formationTimer>0){
+    // Первые полторы секунды держат ровную колонну.
+    e.formationTimer=Math.max(0,e.formationTimer-dt);
+    e.x+=e.speed*2.2*dt;
+    e.y=e.baseY;
+   }
 
-   // Постоянная очередь: возвращается только ведущий.
-   if(e.x>W+35){
+   else{
+    // После построения каждый летит самостоятельно.
+    e.x+=e.speed*2.2*e.flightSpeed*dt;
+    e.phase+=.025*dt;
+    e.y=e.baseY+Math.sin(e.phase)*24;
 
-    const line=enemies
-     .filter(v=>v.ai==='interceptor'&&!v.dead)
-     .sort((a,b)=>a.lineSlot-b.lineSlot);
-
-    if(line.length===1){
-     // Если корабль остался один.
+    // Возврат за левый край без поиска соседей.
+    if(e.x>W+35){
      e.x=-35;
-     e.lineSlot=0;
-    }
-
-    else if(line.length>1&&line[0]===e){
-     // Последний корабль колонны.
-     const tail=line[line.length-1];
-
-     // Ставим ведущий корабль позади хвоста.
-     e.x=tail.x-52;
-
-     // Переносим его в конец очереди.
-     e.lineSlot=tail.lineSlot+1;
+     e.baseY=rand(65,H*.38);
+     e.y=e.baseY;
+     e.phase=rand(0,Math.PI*2);
+     e.flightSpeed=rand(.85,1.15);
     }
    }
   }
