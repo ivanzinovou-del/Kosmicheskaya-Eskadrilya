@@ -560,319 +560,311 @@ function finish(won=false){
  document.getElementById('ovSub').textContent=
   'Сектор: '+level+' · Очки: '+score+'.'+bonusText;
 }function background(dt){
-let g=ctx.createLinearGradient(0,0,W,H);
-g.addColorStop(0,'#111b54');
-g.addColorStop(.45,'#351451');
-g.addColorStop(1,'#071d3c');
-ctx.fillStyle=g;
-ctx.fillRect(0,0,W,H);
+ let g=ctx.createLinearGradient(0,0,W,H);
+ g.addColorStop(0,'#111b54');
+ g.addColorStop(.45,'#351451');
+ g.addColorStop(1,'#071d3c');
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,W,H);
 
-nebula.forEach(n=>{
-n.y+=n.vdt;
-if(n.y>H+100)n.y=-100;
-ctx.globalAlpha=.06;
-ctx.fillStyle=n.color;
-ctx.beginPath();
-ctx.arc(n.x,n.y,n.r.75,0,Math.PI*2);
-ctx.fill();
-});
+ nebula.forEach(n=>{
+  n.y+=n.v*dt;
+  if(n.y>H+100)n.y=-100;
+  ctx.globalAlpha=.06;
+  ctx.fillStyle=n.color;
+  ctx.beginPath();
+  ctx.arc(n.x,n.y,n.r*.75,0,Math.PI*2);
+  ctx.fill();
+ });
 
-ctx.globalAlpha=1;
+ ctx.globalAlpha=1;
 
-stars.forEach(s=>{
-s.y+=s.vdt;
-if(s.y>H){
-s.y=0;
-s.x=rand(0,W);
-}
-ctx.globalAlpha=s.a;
-ctx.fillStyle=s.color;
-ctx.beginPath();
-ctx.arc(s.x,s.y,s.r,0,Math.PI2);
-ctx.fill();
-});
+ stars.forEach(s=>{
+  s.y+=s.v*dt;
+  if(s.y>H){
+   s.y=0;
+   s.x=rand(0,W);
+  }
+  ctx.globalAlpha=s.a;
+  ctx.fillStyle=s.color;
+  ctx.beginPath();
+  ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+  ctx.fill();
+ });
 
-ctx.globalAlpha=1;
+ ctx.globalAlpha=1;
 }
 
 function loop(t){
-if(!active)return;
+ if(!active)return;
 
-let dt=Math.min((t-last)/16.67||1,2);
-last=t;
-frame+=dt;
-background(dt);
+ let dt=Math.min((t-last)/16.67||1,2);
+ last=t;
+ frame+=dt;
+ background(dt);
 
-let spec=current();
-let dx=target.x-player.x;
-let dy=target.y-player.y;
-let dist=Math.hypot(dx,dy);
-let step=spec.speed1.65dt;
+ let spec=current();
+ let dx=target.x-player.x;
+ let dy=target.y-player.y;
+ let dist=Math.hypot(dx,dy);
+ let step=spec.speed*1.65*dt;
 
-if(dist>step){
-player.x+=dx/diststep;
-player.y+=dy/diststep;
-}else{
-player.x=target.x;
-player.y=target.y;
-}
+ if(dist>step){
+  player.x+=dx/dist*step;
+  player.y+=dy/dist*step;
+ }else{
+  player.x=target.x;
+  player.y=target.y;
+ }
 
-player.x=Math.max(25,Math.min(W-25,player.x));
-player.y=Math.max(H*.43,Math.min(H-35,player.y));
+ player.x=Math.max(25,Math.min(W-25,player.x));
+ player.y=Math.max(H*.43,Math.min(H-35,player.y));
 
-player.turretExt+=
-((player.turrets>1?1:0)-player.turretExt).12dt;
+ player.turretExt+=
+  ((player.turrets>1?1:0)-player.turretExt)*.12*dt;
 
-shoot();
+ shoot();
 
-shots.forEach(b=>{
-b.x+=(b.vx||0)*dt;
-b.y+=(b.vy||-10)*dt;
+ shots.forEach(b=>{
+  b.x+=(b.vx||0)*dt;
+  b.y+=(b.vy||-10)*dt;
 
-ctx.save();
-ctx.translate(b.x,b.y);
-ctx.rotate(Math.atan2(b.vx||0,-(b.vy||-10)));
-ctx.fillStyle=b.color||'#68faff';
-ctx.strokeStyle='#fff';
-ctx.lineWidth=1;
+  ctx.save();
+  ctx.translate(b.x,b.y);
+  ctx.rotate(Math.atan2(b.vx||0,-(b.vy||-10)));
+  ctx.fillStyle=b.color||'#68faff';
+  ctx.strokeStyle='#fff';
+  ctx.lineWidth=1;
 
-ctx.beginPath();
-ctx.ellipse(
-0,0,
-b.kind==='heavy'?5:3,
-b.kind==='heavy'?13:10,
-0,0,Math.PI*2
-);
-ctx.fill();
-ctx.stroke();
-ctx.restore();
-});
+  ctx.beginPath();
+  ctx.ellipse(
+   0,0,
+   b.kind==='heavy'?5:3,
+   b.kind==='heavy'?13:10,
+   0,0,Math.PI*2
+  );
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+ });
 
-shots=shots.filter(b=>
-b.y>-25&&b.x>-25&&b.x<W+25
-);
+ shots=shots.filter(b=>
+  b.y>-25&&b.x>-25&&b.x<W+25
+ );
 
-if(between>0){
-between-=dt;
+ if(between>0){
+  between-=dt;
 
-if(between<=0){
-if(mode==='campaign'&&level>=20){
-finish(true);
-return;
-}
+  if(between<=0){
+   if(mode==='campaign'&&level>=20){
+    finish(true);
+    return;
+   }
 
-level++;
+   level++;
 
-if(mode==='campaign'&&level>save.unlockedLvl){
-save.unlockedLvl=level;
-persist();
-}
+   if(mode==='campaign'&&level>save.unlockedLvl){
+    save.unlockedLvl=level;
+    persist();
+   }
 
-if(level%10===0)spawnBoss();
-else spawnWave(waveCount(level));
+   if(level%10===0)spawnBoss();
+   else spawnWave(waveCount(level));
 
-hud();
-}
-}
+   hud();
+  }
+ }
 
-/* ДВИЖЕНИЕ И ИИ ВРАГОВ */
-enemies.forEach(e=>{
+ /* ДВИЖЕНИЕ И ИИ ВРАГОВ */
+ enemies.forEach(e=>{
 
-if(e.entering){
-e.y+=2.4*dt;
+  if(e.entering){
+   e.y+=2.4*dt;
 
-if(e.y>=e.baseY){
-e.y=e.baseY;
-e.entering=false;
+   if(e.y>=e.baseY){
+    e.y=e.baseY;
+    e.entering=false;
 
-if(e.ai!=='interceptor'){  
- e.pointX=rand(35,W-35);  
- e.pointY=rand(45,H*.48);  
-}
+    if(e.ai!=='interceptor'){
+     e.pointX=rand(35,W-35);
+     e.pointY=rand(45,H*.48);
+    }
+   }
+  }
 
-}
-}
+  else if(e.ai==='interceptor'){
 
-else if(e.ai==='interceptor'){
+   if(e.formationTimer>0){
+    // Первые полторы секунды держат ровную колонну.
+    e.formationTimer=Math.max(0,e.formationTimer-dt);
+    e.x+=e.speed*2.2*dt;
+    e.y=e.baseY;
+   }
 
-if(e.formationTimer>0){
-// Первые полторы секунды держат ровную колонну.
-e.formationTimer=Math.max(0,e.formationTimer-dt);
-e.x+=e.speed2.2dt;
-e.y=e.baseY;
-}
+   else{
+    // После построения каждый летит самостоятельно.
+    e.x+=e.speed*2.2*e.flightSpeed*dt;
+    e.phase+=.025*dt;
+    e.y=e.baseY+Math.sin(e.phase)*24;
 
-else{
-// После построения каждый летит самостоятельно.
-e.x+=e.speed2.2e.flightSpeeddt;
-e.phase+=.025dt;
-e.y=e.baseY+Math.sin(e.phase)*24;
+    // Возврат за левый край без поиска соседей.
+    if(e.x>W+35){
+     e.x=-35;
+     e.baseY=rand(65,H*.38);
+     e.y=e.baseY;
+     e.phase=rand(0,Math.PI*2);
+     e.flightSpeed=rand(.85,1.15);
+    }
+   }
+  }
 
-// Возврат за левый край без поиска соседей.  
-if(e.x>W+35){  
- e.x=-35;  
- e.baseY=rand(65,H*.38);  
- e.y=e.baseY;  
- e.phase=rand(0,Math.PI*2);  
- e.flightSpeed=rand(.85,1.15);  
-}
+  else{
+   e.phase+=.018*dt;
 
-}
-}
+   if(e.waitTimer>0){
+    e.waitTimer=Math.max(0,e.waitTimer-dt);
 
-else{
-e.phase+=.018*dt;
+    if(e.waitTimer===0){
+     e.pointX=rand(35,W-35);
+     e.pointY=rand(45,H*.48);
+    }
+   }
 
-if(e.waitTimer>0){
-e.waitTimer=Math.max(0,e.waitTimer-dt);
+   else{
+    let moveX=e.pointX-e.x;
+    let moveY=e.pointY-e.y;
+    let distance=Math.hypot(moveX,moveY);
+    let speed=e.speed*1.5*dt;
 
-if(e.waitTimer===0){  
- e.pointX=rand(35,W-35);  
- e.pointY=rand(45,H*.48);  
-}
+    if(distance<=speed+2){
+     e.x=e.pointX;
+     e.y=e.pointY;
+     e.waitTimer=120;
+    }
 
-}
+    else if(distance>0){
+     e.x+=moveX/distance*speed;
+     e.y+=moveY/distance*speed;
+    }
+   }
+  }
 
-else{
-let moveX=e.pointX-e.x;
-let moveY=e.pointY-e.y;
-let distance=Math.hypot(moveX,moveY);
-let speed=e.speed1.5dt;
+  drawShip(e.x,e.y,e,.82,true);
 
-if(distance<=speed+2){  
- e.x=e.pointX;  
- e.y=e.pointY;  
- e.waitTimer=120;  
-}  
+  /* АТАКИ ВРАГОВ */
+  if(e.shoot&&!e.entering){
+   e.shotTimer-=dt;
 
-else if(distance>0){  
- e.x+=moveX/distance*speed;  
- e.y+=moveY/distance*speed;  
-}
+   if(e.shotTimer<=0){
+    const difficulty=Math.min(1.4,level*.035);
+    const aimX=player.x-e.x;
+    const aimY=player.y-e.y;
+    const aimLength=Math.max(1,Math.hypot(aimX,aimY));
 
-}
-}
+    if(e.ai==='interceptor'){
+     enemyShots.push({
+      x:e.x,y:e.y+15,
+      vx:aimX/aimLength*(2.5+difficulty),
+      vy:aimY/aimLength*(2.5+difficulty)
+     });
+     e.shotTimer=rand(145,195);
+    }
 
-drawShip(e.x,e.y,e,.82,true);
+    else if(e.ai==='tank'){
+     enemyShots.push({
+      x:e.x,y:e.y+18,
+      vx:0,vy:2.3+difficulty
+     });
+     e.shotTimer=rand(190,245);
+    }
 
-/* АТАКИ ВРАГОВ */
-if(e.shoot&&!e.entering){
-e.shotTimer-=dt;
+    else if(e.ai==='ghost'){
+     let speed=2.35+difficulty;
 
-if(e.shotTimer<=0){
-const difficulty=Math.min(1.4,level*.035);
-const aimX=player.x-e.x;
-const aimY=player.y-e.y;
-const aimLength=Math.max(1,Math.hypot(aimX,aimY));
+     enemyShots.push(
+      {
+       x:e.x-9,y:e.y+14,
+       vx:aimX/aimLength*speed-.65,
+       vy:aimY/aimLength*speed
+      },
+      {
+       x:e.x+9,y:e.y+14,
+       vx:aimX/aimLength*speed+.65,
+       vy:aimY/aimLength*speed
+      }
+     );
 
-if(e.ai==='interceptor'){  
- enemyShots.push({  
-  x:e.x,y:e.y+15,  
-  vx:aimX/aimLength*(2.5+difficulty),  
-  vy:aimY/aimLength*(2.5+difficulty)  
- });  
- e.shotTimer=rand(145,195);  
-}  
+     // Призрак стреляет примерно раз в 4–5 секунд.
+     e.shotTimer=rand(260,330);
+    }
 
-else if(e.ai==='tank'){  
- enemyShots.push({  
-  x:e.x,y:e.y+18,  
-  vx:0,vy:2.3+difficulty  
- });  
- e.shotTimer=rand(190,245);  
-}  
+    if(e.ai!=='ghost'){
+     e.shotTimer=Math.max(85,e.shotTimer-level*2);
+    }
+   }
+  }
+ });
 
-else if(e.ai==='ghost'){  
- let speed=2.35+difficulty;  
+ /* ПОПАДАНИЯ ИГРОКА */
+ for(let i=0;i<shots.length;i++){
+  const b=shots[i];
+  if(b.dead)continue;
 
- enemyShots.push(  
-  {  
-   x:e.x-9,y:e.y+14,  
-   vx:aimX/aimLength*speed-.65,  
-   vy:aimY/aimLength*speed  
-  },  
-  {  
-   x:e.x+9,y:e.y+14,  
-   vx:aimX/aimLength*speed+.65,  
-   vy:aimY/aimLength*speed  
-  }  
- );  
+  let hitDone=false;
 
- // Призрак стреляет примерно раз в 4–5 секунд.  
- e.shotTimer=rand(260,330);  
-}  
+  for(let j=0;j<enemies.length;j++){
+   const e=enemies[j];
+   if(e.dead||e.y<-15)continue;
 
-if(e.ai!=='ghost'){  
- e.shotTimer=Math.max(85,e.shotTimer-level*2);  
-}
+   if((b.x-e.x)**2+(b.y-e.y)**2<22*22){
+    b.dead=true;
+    hitDone=true;
+    e.hp-=b.damage;
 
-}
-}
-});
+    burst(b.x,b.y,'#8fffff');
 
-/* ПОПАДАНИЯ ИГРОКА */
-for(let i=0;i<shots.length;i++){
-const b=shots[i];
-if(b.dead)continue;
+    if(e.hp<=0){
+     e.dead=true;
+     score+=e.score;
 
-let hitDone=false;
+     let gain=Math.max(4,Math.round(e.score/3)+level);
 
-for(let j=0;j<enemies.length;j++){
-const e=enemies[j];
-if(e.dead||e.y<-15)continue;
+     if(mode==='endless')runCoins+=gain;
+     else save.coins+=gain;
 
-if((b.x-e.x)**2+(b.y-e.y)**2<22*22){
-b.dead=true;
-hitDone=true;
-e.hp-=b.damage;
+     burst(e.x,e.y,e.color);
 
-burst(b.x,b.y,'#8fffff');  
+     if(
+      (player.superTimer>0?player.preSuperTurrets:player.turrets)<6&&
+      Math.random()<.11
+     ){
+      powerups.push({
+       x:e.x,y:e.y,vy:2.1,
+       phase:rand(0,6),kind:'turret'
+      });
+     }
 
-if(e.hp<=0){  
- e.dead=true;  
- score+=e.score;  
+     if(Math.random()<.02){
+      powerups.push({
+       x:e.x+rand(-12,12),y:e.y,
+       vy:2,phase:rand(0,6),kind:'super'
+      });
+     }
+    }
 
- let gain=Math.max(4,Math.round(e.score/3)+level);  
+    break;
+   }
+  }
 
- if(mode==='endless')runCoins+=gain;  
- else save.coins+=gain;  
-
- burst(e.x,e.y,e.color);  
-
- if(  
-  (player.superTimer>0?player.preSuperTurrets:player.turrets)<6&&  
-  Math.random()<.11  
- ){  
-  powerups.push({  
-   x:e.x,y:e.y,vy:2.1,  
-   phase:rand(0,6),kind:'turret'  
-  });  
- }  
-
- if(Math.random()<.02){  
-  powerups.push({  
-   x:e.x+rand(-12,12),y:e.y,  
-   vy:2,phase:rand(0,6),kind:'super'  
-  });  
- }  
-}  
-
-break;
-
-}
-}
-
-if(!hitDone&&!b.dead&&boss&&boss.y>0){
-if((b.x-boss.x)**2+(b.y-boss.y)**2<65*65){
-boss.hp-=b.damage;
-b.dead=true;
-burst(b.x,b.y,'#ff9bdb');
-}
-}
-}
-
-shots=shots.filter(b=>!b.dead);
-enemies=enemies.filter(e=>!e.dead); /* ВРАЖЕСКИЕ СНАРЯДЫ */
+  if(!hitDone&&!b.dead&&boss&&boss.y>0){
+   if((b.x-boss.x)**2+(b.y-boss.y)**2<65*65){
+    boss.hp-=b.damage;
+    b.dead=true;
+    burst(b.x,b.y,'#ff9bdb');
+   }
+  }
+ }
+ /* ВРАЖЕСКИЕ СНАРЯДЫ */
  for(let i=0;i<enemyShots.length;i++){
   const b=enemyShots[i];
 
@@ -1119,7 +1111,7 @@ enemies=enemies.filter(e=>!e.dead); /* ВРАЖЕСКИЕ СНАРЯДЫ */
  );
 
  if(active)requestAnimationFrame(loop);
-    }function burst(x,y,color){
+         }function burst(x,y,color){
  if(color==='#8fffff'||color==='#ff9bdb'){
   playSound('hit');
  }else if(color==='#ffe36a'||color==='#62fff0'){
@@ -1402,3 +1394,5 @@ hud();
 </script>
 </body>
 </html>
+ shots=shots.filter(b=>!b.dead);
+ enemies=enemies.filter(e=>!e.dead);
