@@ -1405,6 +1405,34 @@ document.getElementById('btnSet').onclick=()=>{
 document.getElementById('closeSet').onclick=()=>{
  document.getElementById('setPanel').style.display='none';
 };
+/* ПАУЗА */
+function setPause(state){
+ if(!active)return;
+ paused=state;
+ pointerDown=false;
+ document.getElementById('pauseInfo').textContent=
+  'Сектор: '+level+' · Очки: '+score;
+ document.getElementById('pausePanel').style.display=
+  paused?'flex':'none';
+ if(!paused){
+  last=performance.now();
+  requestAnimationFrame(loop);
+ }
+}
+
+document.getElementById('btnPause').onclick=()=>setPause(true);
+document.getElementById('btnResume').onclick=()=>setPause(false);
+
+document.getElementById('btnPauseSet').onclick=()=>{
+ audioReady();
+ updateSettingsUI();
+ document.getElementById('setPanel').style.display='flex';
+};
+
+document.getElementById('btnQuit').onclick=()=>{
+ document.getElementById('pausePanel').style.display='none';
+ finish(false);
+};
 
 /* СОХРАНЕНИЯ И ВОССТАНОВЛЕНИЕ МУЗЫКИ */
 document.addEventListener('visibilitychange',()=>{
