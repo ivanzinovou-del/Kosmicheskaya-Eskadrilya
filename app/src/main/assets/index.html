@@ -1437,8 +1437,9 @@ document.getElementById('btnQuit').onclick=()=>{
 /* СОХРАНЕНИЯ И ВОССТАНОВЛЕНИЕ МУЗЫКИ */
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-  persist();
-
+  persist();  
+  if(active&&!paused)setPause(true);
+  
   if(musicTimer){
    clearInterval(musicTimer);
    musicTimer=null;
