@@ -273,7 +273,7 @@ function musicTick(){
   const now=audioCtx.currentTime;
   const gain=audioCtx.createGain();
   const osc=audioCtx.createOscillator();
-  const volume=(Number(save.settings.musicVolume)||0)/100*.045;
+  const volume=(Number(save.settings.musicVolume)||0)/100*.12;
 
   if(volume<=0)return;
 
