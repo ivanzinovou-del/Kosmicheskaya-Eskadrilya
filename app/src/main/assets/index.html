@@ -1242,8 +1242,9 @@ function start(m='endless',lvl=1){
   paused=false;
  document.getElementById('btnPause').style.display='inline-block';
 
- if(level%10===0)spawnBoss();
- else spawnWave(waveCount(level));
+  wave=1;
+ maxWaves=levelWaves(level);
+ spawnNextWave();
 
  overlay.style.display='none';
  document.getElementById('modePanel').style.display='none';
