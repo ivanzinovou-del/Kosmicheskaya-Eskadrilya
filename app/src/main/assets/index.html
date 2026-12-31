@@ -567,11 +567,18 @@ function waveCount(lvl){
 }
 
 function levelWaves(lvl){
+ if(mode==='endless')return Infinity;
  if(lvl%5===0)return 4;
  return Math.min(25,1+Math.ceil(lvl*0.5));
 }
 
 function spawnNextWave(){
+ if(mode==='endless'){
+  level=Math.ceil(wave/4);
+  if(wave%10===0)spawnBoss();
+  else spawnWave(waveCount(level));
+  return;
+ }
  if(wave===maxWaves&&level%5===0)spawnBoss();
  else spawnWave(waveCount(level));
 }
