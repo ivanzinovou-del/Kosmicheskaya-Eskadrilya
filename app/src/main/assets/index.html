@@ -563,7 +563,17 @@ function spawnWave(count){
 }
 
 function waveCount(lvl){
- return Math.min(24,6+Math.floor((lvl-1)*1.2));
+ return Math.min(24,5+Math.floor((lvl-1)*1.1)+wave*2);
+}
+
+function levelWaves(lvl){
+ if(lvl%5===0)return 4;
+ return Math.min(25,1+Math.ceil(lvl*0.5));
+}
+
+function spawnNextWave(){
+ if(wave===maxWaves&&level%5===0)spawnBoss();
+ else spawnWave(waveCount(level));
 }
 
 function spawnBoss(){
