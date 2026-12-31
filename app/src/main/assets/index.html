@@ -189,92 +189,118 @@ function current(){
  return ships.find(s=>s.id===save.chosen)||ships[0];
 }
 
-/* ЗВУКОВАЯ СИСТЕМА */
+/* ЗАЩИЩЁННАЯ ЗВУКОВАЯ СИСТЕМА */
 let audioCtx=null;
 let musicTimer=null;
 let musicStep=0;
 
 function audioReady(){
- if(!audioCtx){
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC)return false;
-  audioCtx=new AC();
+ try{
+  if(!audioCtx){
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(!AC)return false;
+   audioCtx=new AC();
+  }
+  if(audioCtx.state==='suspended'){
+   const resumeResult=audioCtx.resume();
+   if(resumeResult&&resumeResult.catch)resumeResult.catch(()=>{});
+  }
+  return audioCtx.state!=='closed';
+ }catch(e){
+  return false;
  }
- if(audioCtx.state==='suspended')audioCtx.resume();
- return true;
 }
 
 function tone(freq,duration,type='sine',volume=.1,slide=0){
- if(!audioReady()||!save.settings.sound)return;
- const o=audioCtx.createOscillator();
- const gain=audioCtx.createGain();
- const now=audioCtx.currentTime;
- const level=volume*(save.settings.soundVolume/100);
- if(level<=0)return;
+ try{
+  if(!save.settings.sound||!audioReady())return;
 
- o.type=type;
- o.frequency.setValueAtTime(freq,now);
- if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),now+duration);
- gain.gain.setValueAtTime(level,now);
- gain.gain.exponentialRampToValueAtTime(.001,now+duration);
- o.connect(gain);
- gain.connect(audioCtx.destination);
- o.start(now);
- o.stop(now+duration+.02);
+  const level=volume*(Number(save.settings.soundVolume)||0)/100;
+  if(level<=0)return;
+
+  const o=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+  const now=audioCtx.currentTime;
+
+  o.type=type;
+  o.frequency.setValueAtTime(freq,now);
+  if(slide){
+   o.frequency.exponentialRampToValueAtTime(
+    Math.max(30,freq+slide),now+duration
+   );
+  }
+
+  gain.gain.setValueAtTime(level,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+  o.connect(gain);
+  gain.connect(audioCtx.destination);
+  o.start(now);
+  o.stop(now+duration+.02);
+ }catch(e){}
 }
 
 function playSound(kind){
- if(!save.settings.sound)return;
- if(kind==='shoot')tone(620,.055,'square',.035,-260);
- if(kind==='hit')tone(190,.09,'triangle',.07,-90);
- if(kind==='explosion'){
-  tone(110,.22,'sawtooth',.12,-75);
-  setTimeout(()=>tone(65,.18,'triangle',.08,-30),55);
- }
- if(kind==='power') {
-  tone(520,.12,'sine',.08,260);
-  setTimeout(()=>tone(780,.16,'sine',.07,300),90);
- }
- if(kind==='boss')tone(95,.3,'sawtooth',.09,120);
- if(kind==='damage')tone(240,.18,'triangle',.1,-150);
- if(kind==='win') {
-  tone(523,.18,'sine',.08,0);
-  setTimeout(()=>tone(659,.2,'sine',.08,0),150);
-  setTimeout(()=>tone(784,.3,'sine',.08,0),310);
- }
+ try{
+  if(!save.settings.sound)return;
+
+  if(kind==='shoot')tone(620,.055,'square',.035,-260);
+  else if(kind==='hit')tone(190,.09,'triangle',.07,-90);
+  else if(kind==='explosion'){
+   tone(110,.22,'sawtooth',.12,-75);
+   setTimeout(()=>tone(65,.18,'triangle',.08,-30),55);
+  }
+  else if(kind==='power'){
+   tone(520,.12,'sine',.08,260);
+   setTimeout(()=>tone(780,.16,'sine',.07,300),90);
+  }
+  else if(kind==='boss')tone(95,.3,'sawtooth',.09,120);
+  else if(kind==='damage')tone(240,.18,'triangle',.1,-150);
+  else if(kind==='win'){
+   tone(523,.18,'sine',.08,0);
+   setTimeout(()=>tone(659,.2,'sine',.08,0),150);
+   setTimeout(()=>tone(784,.3,'sine',.08,0),310);
+  }
+ }catch(e){}
 }
 
 const musicNotes=[130.81,164.81,196,164.81,146.83,174.61,220,174.61];
 
 function musicTick(){
- if(!save.settings.music||!audioReady())return;
- const note=musicNotes[musicStep%musicNotes.length];
- const now=audioCtx.currentTime;
- const gain=audioCtx.createGain();
- const osc=audioCtx.createOscillator();
- const volume=save.settings.musicVolume/100*.045;
- osc.type='triangle';
- osc.frequency.setValueAtTime(note,now);
- gain.gain.setValueAtTime(volume,now);
- gain.gain.exponentialRampToValueAtTime(.001,now+.38);
- osc.connect(gain);
- gain.connect(audioCtx.destination);
- osc.start(now);
- osc.stop(now+.4);
+ try{
+  if(!save.settings.music||!audioReady())return;
 
- if(musicStep%4===0){
-  const bass=audioCtx.createOscillator();
-  const bg=audioCtx.createGain();
-  bass.type='sine';
-  bass.frequency.value=note/2;
-  bg.gain.setValueAtTime(volume*.8,now);
-  bg.gain.exponentialRampToValueAtTime(.001,now+.35);
-  bass.connect(bg);
-  bg.connect(audioCtx.destination);
-  bass.start(now);
-  bass.stop(now+.37);
- }
- musicStep++;
+  const note=musicNotes[musicStep%musicNotes.length];
+  const now=audioCtx.currentTime;
+  const gain=audioCtx.createGain();
+  const osc=audioCtx.createOscillator();
+  const volume=(Number(save.settings.musicVolume)||0)/100*.045;
+
+  if(volume<=0)return;
+
+  osc.type='triangle';
+  osc.frequency.setValueAtTime(note,now);
+  gain.gain.setValueAtTime(volume,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+.38);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now+.4);
+
+  if(musicStep%4===0){
+   const bass=audioCtx.createOscillator();
+   const bg=audioCtx.createGain();
+   bass.type='sine';
+   bass.frequency.value=note/2;
+   bg.gain.setValueAtTime(volume*.8,now);
+   bg.gain.exponentialRampToValueAtTime(.001,now+.35);
+   bass.connect(bg);
+   bg.connect(audioCtx.destination);
+   bass.start(now);
+   bass.stop(now+.37);
+  }
+
+  musicStep++;
+ }catch(e){}
 }
 
 function updateMusic(){
@@ -282,16 +308,21 @@ function updateMusic(){
   clearInterval(musicTimer);
   musicTimer=null;
  }
- if(save.settings.music&&save.settings.musicVolume>0&&audioReady()){
+
+ if(save.settings.music&&Number(save.settings.musicVolume)>0&&audioReady()){
   musicTick();
   musicTimer=setInterval(musicTick,420);
  }
 }
 
 function vibrate(pattern=25){
- if(save.settings.vibration&&navigator.vibrate){
-  navigator.vibrate(pattern);
- }
+ try{
+  if(!save.settings.vibration)return false;
+  if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'){
+   return navigator.vibrate(pattern);
+  }
+ }catch(e){}
+ return false;
 }
 
 function updateSettingsUI(){
@@ -331,7 +362,7 @@ document.getElementById('vibrationToggle').onclick=()=>{
  save.settings.vibration=!save.settings.vibration;
  updateSettingsUI();
  persist();
- vibrate(35);
+ if(save.settings.vibration)vibrate(45);
 };
 
 document.getElementById('musicVolume').oninput=e=>{
@@ -366,9 +397,9 @@ for(let i=0;i<4;i++){
   x:rand(60,W-60),y:rand(0,H),
   r:rand(110,180),v:rand(.15,.3),color:'#4a257a'
  });
-}
+}function drawShip(x,y,s,scale=1,enemy=false){
+ if(enemy&&s.dead)return;
 
-function drawShip(x,y,s,scale=1,enemy=false){
  ctx.save();
  ctx.translate(x,y);
  ctx.scale(scale,scale);
@@ -439,12 +470,14 @@ function shoot(){
  if(--fire<=0){
   fire=s.rate;
   playSound('shoot');
+
   const patterns={
    pulse:[[0,0]],spread:[[-1,-.34],[1,.34]],
    heavy:[[0,0]],twin:[[-1,0],[1,0]],
    burst:[[-1,-.48],[0,0],[1,.48]],
    comet:[[-1,-.2],[1,.2]]
   };
+
   const pattern=patterns[s.attack]||patterns.pulse;
   const count=Math.max(1,player.turrets||1);
 
@@ -455,9 +488,11 @@ function shoot(){
     let tier=Math.floor(i/2)+1;
     tx=side*(11+tier*5.5)*player.turretExt;
    }
+
    pattern.forEach(([side,angle])=>{
     let x=player.x+tx+side*(s.attack==='spread'||s.attack==='burst'?5:7);
     let dmg=s.damage*(s.attack==='heavy'?1.5:1)*(player.superTimer>0?2:1);
+
     shots.push({
      x,y:player.y-24,damage:dmg,vx:angle*2.5,
      vy:s.attack==='heavy'?-8.2:s.attack==='comet'?-11.2:-10.5,
@@ -481,7 +516,7 @@ function spawnEnemy(idx=0){
  const e=pool[choices[Math.floor(Math.random()*choices.length)]];
  const isInterceptor=e.ai==='interceptor';
 
- const line=enemies.filter(v=>v.ai==='interceptor');
+ const line=enemies.filter(v=>v.ai==='interceptor'&&!v.dead);
  const targetY=isInterceptor
   ?(line.length?line[0].baseY:rand(65,H*.35))
   :rand(45,H*.48);
@@ -493,6 +528,7 @@ function spawnEnemy(idx=0){
   ...e,
   hp:scaledHp,
   maxHp:scaledHp,
+  dead:false,
   x:isInterceptor?-35-line.length*52:rand(38,W-38),
   y:isInterceptor?targetY:-35-idx*38,
   baseY:targetY,
@@ -534,8 +570,10 @@ function hit(a,b,r){
 function finish(won=false){
  active=false;
  pointerDown=false;
+
  if(won)playSound('win');
  else playSound('damage');
+
  let bonusText='';
 
  if(mode==='endless'&&runCoins>0){
@@ -559,7 +597,9 @@ function finish(won=false){
 
  document.getElementById('ovSub').textContent=
   'Сектор: '+level+' · Очки: '+score+'.'+bonusText;
-}function background(dt){
+}
+
+function background(dt){
  let g=ctx.createLinearGradient(0,0,W,H);
  g.addColorStop(0,'#111b54');
  g.addColorStop(.45,'#351451');
@@ -602,6 +642,9 @@ function loop(t){
  last=t;
  frame+=dt;
  background(dt);
+
+ /* ДОПОЛНИТЕЛЬНАЯ ОЧИСТКА МЁРТВЫХ ВРАГОВ */
+ enemies=enemies.filter(e=>!e.dead&&e.hp>0);
 
  let spec=current();
  let dx=target.x-player.x;
@@ -677,6 +720,7 @@ function loop(t){
 
  /* ДВИЖЕНИЕ И ИИ ВРАГОВ */
  enemies.forEach(e=>{
+  if(e.dead||e.hp<=0)return;
 
   if(e.entering){
    e.y+=2.4*dt;
@@ -693,21 +737,15 @@ function loop(t){
   }
 
   else if(e.ai==='interceptor'){
-
    if(e.formationTimer>0){
-    // Первые полторы секунды держат ровную колонну.
     e.formationTimer=Math.max(0,e.formationTimer-dt);
     e.x+=e.speed*2.2*dt;
     e.y=e.baseY;
-   }
-
-   else{
-    // После построения каждый летит самостоятельно.
+   }else{
     e.x+=e.speed*2.2*e.flightSpeed*dt;
     e.phase+=.025*dt;
     e.y=e.baseY+Math.sin(e.phase)*24;
 
-    // Возврат за левый край без поиска соседей.
     if(e.x>W+35){
      e.x=-35;
      e.baseY=rand(65,H*.38);
@@ -728,9 +766,7 @@ function loop(t){
      e.pointX=rand(35,W-35);
      e.pointY=rand(45,H*.48);
     }
-   }
-
-   else{
+   }else{
     let moveX=e.pointX-e.x;
     let moveY=e.pointY-e.y;
     let distance=Math.hypot(moveX,moveY);
@@ -740,15 +776,14 @@ function loop(t){
      e.x=e.pointX;
      e.y=e.pointY;
      e.waitTimer=120;
-    }
-
-    else if(distance>0){
+    }else if(distance>0){
      e.x+=moveX/distance*speed;
      e.y+=moveY/distance*speed;
     }
    }
   }
 
+  if(e.dead||e.hp<=0)return;
   drawShip(e.x,e.y,e,.82,true);
 
   /* АТАКИ ВРАГОВ */
@@ -793,8 +828,6 @@ function loop(t){
        vy:aimY/aimLength*speed
       }
      );
-
-     // Призрак стреляет примерно раз в 4–5 секунд.
      e.shotTimer=rand(260,330);
     }
 
@@ -814,7 +847,7 @@ function loop(t){
 
   for(let j=0;j<enemies.length;j++){
    const e=enemies[j];
-   if(e.dead||e.y<-15)continue;
+   if(e.dead||e.hp<=0||e.y<-15)continue;
 
    if((b.x-e.x)**2+(b.y-e.y)**2<22*22){
     b.dead=true;
@@ -823,7 +856,7 @@ function loop(t){
 
     burst(b.x,b.y,'#8fffff');
 
-    if(e.hp<=0){
+    if(e.hp<=0&&!e.dead){
      e.dead=true;
      score+=e.score;
 
@@ -864,7 +897,10 @@ function loop(t){
    }
   }
  }
- /* ВРАЖЕСКИЕ СНАРЯДЫ */
+
+ shots=shots.filter(b=>!b.dead);
+ enemies=enemies.filter(e=>!e.dead&&e.hp>0);
+ hud(); /* ВРАЖЕСКИЕ СНАРЯДЫ */
  for(let i=0;i<enemyShots.length;i++){
   const b=enemyShots[i];
 
@@ -888,7 +924,6 @@ function loop(t){
    player.inv=55;
 
    burst(player.x,player.y,'#ff7189');
-   playSound('damage');
    vibrate([45,35,45]);
 
    if(player.hp<=0){
@@ -971,7 +1006,6 @@ function loop(t){
 
   if(boss.hp<=0){
    burst(boss.x,boss.y,'#ff70c0');
-   playSound('explosion');
    vibrate(100);
    score+=300;
 
@@ -986,6 +1020,8 @@ function loop(t){
 
  /* УСИЛЕНИЯ */
  powerups.forEach(p=>{
+  if(p.dead)return;
+
   p.y+=p.vy*dt;
   p.phase+=.08*dt;
 
@@ -1027,7 +1063,6 @@ function loop(t){
     player.superTimer=900;
     player.turrets=8;
     burst(p.x,p.y,'#ffe36a');
-
    }else{
     if(player.superTimer>0){
      if(player.preSuperTurrets<6)player.preSuperTurrets++;
@@ -1111,16 +1146,21 @@ function loop(t){
  );
 
  if(active)requestAnimationFrame(loop);
-         }function burst(x,y,color){
- if(color==='#8fffff'||color==='#ff9bdb'){
-  playSound('hit');
- }else if(color==='#ffe36a'||color==='#62fff0'){
-  playSound('power');
- }else if(color==='#ff7189'){
-  playSound('damage');
- }else{
-  playSound('explosion');
- }
+}
+
+/* ВЗРЫВЫ И ЧАСТИЦЫ */
+function burst(x,y,color){
+ try{
+  if(color==='#8fffff'||color==='#ff9bdb'){
+   playSound('hit');
+  }else if(color==='#ffe36a'||color==='#62fff0'){
+   playSound('power');
+  }else if(color==='#ff7189'){
+   playSound('damage');
+  }else{
+   playSound('explosion');
+  }
+ }catch(e){}
 
  for(let i=0;i<4;i++){
   particles.push({
@@ -1181,9 +1221,7 @@ function start(m='endless',lvl=1){
  hud();
  last=0;
  requestAnimationFrame(loop);
-}
-
-function openCamp(){
+}function openCamp(){
  const g=document.getElementById('lvlGrid');
  g.innerHTML='';
 
@@ -1296,6 +1334,7 @@ function pointerPos(e){
 cv.addEventListener('pointerdown',e=>{
  if(!active)return;
 
+ audioReady();
  pointerDown=true;
  cv.setPointerCapture(e.pointerId);
  pointerPos(e);
@@ -1363,21 +1402,24 @@ document.getElementById('closeSet').onclick=()=>{
  document.getElementById('setPanel').style.display='none';
 };
 
-/* СОХРАНЕНИЯ */
+/* СОХРАНЕНИЯ И ВОССТАНОВЛЕНИЕ МУЗЫКИ */
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
   persist();
+
   if(musicTimer){
    clearInterval(musicTimer);
    musicTimer=null;
   }
  }else if(save.settings.music){
+  audioReady();
   updateMusic();
  }
 });
 
 window.addEventListener('pagehide',()=>{
  persist();
+
  if(musicTimer){
   clearInterval(musicTimer);
   musicTimer=null;
@@ -1394,5 +1436,3 @@ hud();
 </script>
 </body>
 </html>
- shots=shots.filter(b=>!b.dead);
- enemies=enemies.filter(e=>!e.dead);
