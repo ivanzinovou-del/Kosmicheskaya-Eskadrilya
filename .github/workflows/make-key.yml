@@ -1,0 +1,16 @@
+name: Сделать ключ
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Генерация ключа
+        run: |
+          keytool -genkey -v -keystore my-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-alias -storepass 123456 -keypass 123456 -dname "CN=Game, OU=Dev, O=Game, L=City, S=State, C=US"
+          base64 -w 0 my-key.jks > key.txt
+      - name: Сохранить ключ для скачивания
+        uses: actions/upload-artifact@v4
+        with:
+          name: moy-kluch
+          path: key.txt
