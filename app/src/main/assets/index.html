@@ -722,24 +722,28 @@ function loop(t){
  if(between>0){
   between-=dt;
 
-  if(between<=0){
-   if(mode==='campaign'&&level>=20){
-    finish(true);
-    return;
+    if(between<=0){
+   if(wave<maxWaves){
+    wave++;
+   }else{
+    if(mode==='campaign'&&level>=20){
+     finish(true);
+     return;
+    }
+
+    level++;
+    wave=1;
+    maxWaves=levelWaves(level);
+
+    if(mode==='campaign'&&level>save.unlockedLvl){
+     save.unlockedLvl=level;
+     persist();
+    }
    }
 
-   level++;
-
-   if(mode==='campaign'&&level>save.unlockedLvl){
-    save.unlockedLvl=level;
-    persist();
-   }
-
-   if(level%10===0)spawnBoss();
-   else spawnWave(waveCount(level));
-
+   spawnNextWave();
    hud();
-  }
+    }
  }
 
  /* ДВИЖЕНИЕ И ИИ ВРАГОВ */
