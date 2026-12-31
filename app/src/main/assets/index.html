@@ -1061,12 +1061,12 @@ function loop(t){
     }
 
     player.superTimer=900;
-    player.turrets=8;
+    player.turrets=9;
     burst(p.x,p.y,'#ffe36a');
    }else{
     if(player.superTimer>0){
-     if(player.preSuperTurrets<6)player.preSuperTurrets++;
-    }else if(player.turrets<6){
+     if(player.preSuperTurrets<7)player.preSuperTurrets++;
+    }else if(player.turrets<7){
      player.turrets++;
     }
 
