@@ -28,7 +28,17 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
-
+      - name: Set App Icon
+        run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          for dir in app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              convert icon.png -resize 512x512^ -gravity center -extent 512x512 "$dir/ic_launcher.png"
+              convert icon.png -resize 512x512^ -gravity center -extent 512x512 "$dir/ic_launcher_round.png"
+            fi
+          done
+          rm -rf app/src/main/res/mipmap-anydpi-v26
+          
       - name: Build release APK
         run: gradle :app:assembleRelease --no-daemon
 
