@@ -1169,7 +1169,8 @@ function loop(t){
 
  ctx.textAlign='right';
  ctx.fillText(
-  between>0?'Следующая волна…':'Врагов осталось: '+enemies.length,
+    between>0?(wave<maxWaves?'Волна '+wave+'/'+maxWaves+' пройдена…':'Сектор пройден!'):
+  'Волна: '+wave+'/'+maxWaves+' · Врагов: '+enemies.length,
   W-13,24
  );
 
