@@ -33,19 +33,18 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon
 
       - name: Sign APK with permanent key
-        uses: r0adkll/sign-android-release@v1
-        id: sign_app
-        with:
-          releaseDirectory: app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: my-alias
-          keyStorePassword: 123456
-          keyPassword: 123456
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          echo "$SIGNING_KEY" | base64 -d > my-key.jks
+          UNSIGNED_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          $ANDROID_HOME/build-tools/35.0.0/zipalign -p -f -v 4 "$UNSIGNED_APK" aligned.apk
+          $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks my-key.jks --ks-key-alias my-alias --ks-pass pass:123456 --key-pass pass:123456 --out signed-game.apk aligned.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Kosmicheskaya-Eskadrilya-7.5-APK
-          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
+          path: signed-game.apk
           if-no-files-found: error
           retention-days: 7
