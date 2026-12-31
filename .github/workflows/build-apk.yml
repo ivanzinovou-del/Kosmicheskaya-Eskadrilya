@@ -29,13 +29,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon
+      - name: Build release APK
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Sign APK with permanent key
+        uses: r0adkll/sign-android-release@v1
+        id: sign_app
+        with:
+          releaseDirectory: app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
+          alias: my-alias
+          keyStorePassword: 123456
+          keyPassword: 123456
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Kosmicheskaya-Eskadrilya-7.5-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
           if-no-files-found: error
           retention-days: 7
