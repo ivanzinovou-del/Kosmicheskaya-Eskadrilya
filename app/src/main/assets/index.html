@@ -1260,7 +1260,7 @@ function start(m='endless',lvl=1){
  for(let i=1;i<=20;i++){
   let b=document.createElement('button');
   let ok=i<=save.unlockedLvl;
-  let bs=(i===10||i===20);
+    let bs=(i%5===0);
 
   b.className='lvlBtn'+
    (ok?'':' locked')+
