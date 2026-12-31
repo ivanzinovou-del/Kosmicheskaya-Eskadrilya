@@ -1212,6 +1212,8 @@ function start(m='endless',lvl=1){
  fire=0;
  between=0;
  active=true;
+  paused=false;
+ document.getElementById('btnPause').style.display='inline-block';
 
  if(level%10===0)spawnBoss();
  else spawnWave(waveCount(level));
