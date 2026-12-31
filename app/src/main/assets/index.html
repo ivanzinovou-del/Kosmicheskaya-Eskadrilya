@@ -638,7 +638,7 @@ function background(dt){
 }
 
 function loop(t){
- if(!active)return;
+  if(!active||paused)return;
 
  let dt=Math.min((t-last)/16.67||1,2);
  last=t;
