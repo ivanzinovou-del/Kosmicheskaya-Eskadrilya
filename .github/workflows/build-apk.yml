@@ -31,10 +31,9 @@ jobs:
 
       - name: Set App Icon
         run: |
-          sudo apt-get update && sudo apt-get install -y imagemagick
-          mkdir -p app/src/main/res/drawable
-          rm -f app/src/main/res/drawable/ic_launcher*
-          convert icon.png -resize 512x512^ -gravity center -extent 512x512 app/src/main/res/drawable/ic_launcher.png
+          pip install pillow
+          python3 -c "from PIL import Image; im=Image.open('icon.png').convert('RGBA'); s=min(im.size); x=(im.width-s)//2; y=(im.height-s)//2; im.crop((x,y,x+s,y+s)).resize((512,512)).save('app/src/main/res/drawable/ic_launcher.png')"
+          rm -f app/src/main/res/drawable/ic_launcher.xml
 
       - name: Build release APK
         run: gradle :app:assembleRelease --no-daemon
