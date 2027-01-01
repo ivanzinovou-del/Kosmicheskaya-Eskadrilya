@@ -417,25 +417,15 @@ const shipSprites={};
  'enemy_scout','enemy_interceptor','enemy_tank','enemy_ghost'
 ].forEach(key=>{
  const img=new Image();
- img.onload=()=>{
-  try{
-   const c=document.createElement('canvas');
-   c.width=img.width;
-   c.height=img.height;
-   const cx=c.getContext('2d');
-   cx.drawImage(img,0,0);
-   const d=cx.getImageData(0,0,c.width,c.height);
-   const p=d.data;
-   for(let i=0;i<p.length;i+=4){
-    const m=Math.max(p[i],p[i+1],p[i+2]);
-    if(m<18)p[i+3]=0;
-    else if(m<52)p[i+3]=Math.round((m-18)/34*255);
-   }
-   cx.putImageData(d,0,0);
-   shipSprites[key]=c;
-  }catch(e){
-   shipSprites[key]=img;
-  }
+  img.onload=()=>{
+  const c=document.createElement('canvas');
+  c.width=160;
+  c.height=160;
+  const cx=c.getContext('2d');
+  cx.imageSmoothingEnabled=true;
+  cx.imageSmoothingQuality='high';
+  cx.drawImage(img,0,0,160,160);
+  shipSprites[key]=c;
  };
  img.src=key+'.png';
 });
