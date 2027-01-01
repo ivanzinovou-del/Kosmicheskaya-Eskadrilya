@@ -196,7 +196,7 @@ try{
 function persist(){
  try{localStorage.setItem('spaceSquadSave78',JSON.stringify(save))}catch(e){}
 }
-window.onerror=(m,u,l)=>alert('Строка '+l+': '+m);
+window.onerror=(m,u,l)=>{document.getElementById('ovSub').textContent='Ошибка '+l+': '+m;};
  
 function current(){
  return ships.find(s=>s.id===save.chosen)||ships[0];
