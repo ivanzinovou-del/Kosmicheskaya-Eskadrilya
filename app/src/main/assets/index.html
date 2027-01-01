@@ -614,9 +614,10 @@ function spawnBoss(){
   hp:maxHp,maxHp:maxHp,
   phase:0,shotTimer:85
  };
- playSound('boss');
+  loadSprite(info.id);
+playSound('boss');
 }
-
+ 
 function hit(a,b,r){
  return Math.hypot(a.x-b.x,a.y-b.y)<r;
 }
