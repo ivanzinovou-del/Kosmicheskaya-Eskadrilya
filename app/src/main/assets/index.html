@@ -1037,10 +1037,9 @@ function loop(t){
    const ratio=bSpr.width/bSpr.height;
    const dw=ratio<1?bSize*ratio:bSize;
    const dh=ratio<1?bSize:bSize/ratio;
-   ctx.globalCompositeOperation='screen';
+   ctx.imageSmoothingEnabled=true;
+   ctx.imageSmoothingQuality='high';
    ctx.drawImage(bSpr,-dw/2,-dh/2,dw,dh);
-   ctx.drawImage(bSpr,-dw/2,-dh/2,dw,dh);
-   ctx.globalCompositeOperation='source-over';
   }
   ctx.restore();
 
