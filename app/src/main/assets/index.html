@@ -70,6 +70,7 @@ button.purple{background:linear-gradient(135deg,#6f42b5,#3c216e);border-color:#c
   </div>
  </div>
 </div>
+
 <div id="pausePanel" class="panel">
  <div class="box" style="max-width:340px;text-align:center">
   <h2>⏸ Пауза</h2>
@@ -81,7 +82,7 @@ button.purple{background:linear-gradient(135deg,#6f42b5,#3c216e);border-color:#c
   </div>
  </div>
 </div>
- 
+
 <div id="modePanel" class="panel">
  <div class="box" style="max-width:360px;text-align:center">
   <h2>Выбор режима</h2>
@@ -97,7 +98,7 @@ button.purple{background:linear-gradient(135deg,#6f42b5,#3c216e);border-color:#c
 <div id="campPanel" class="panel">
  <div class="box">
   <h2>🏆 Кампания (20 уровней)</h2>
-  <p>Пройди с 1 по 20 уровень подряд: +500 монет и +1 уровень аккаунта.</p>
+  <p>Пройди 20 уровень для получения +500 монет и +1 уровня аккаунта.</p>
   <div class="lvlGrid" id="lvlGrid"></div>
   <div class="foot"><button id="closeCamp">НАЗАД</button></div>
  </div>
@@ -168,7 +169,6 @@ const ships=[
  {id:'nova',name:'Нова',price:15000,color:'#ff719f',shape:'star',hp:7,speed:6.4,damage:3.2,rate:10,attack:'burst',desc:'Тройной быстрый плазменный веер.'},
  {id:'comet',name:'Комета',price:25000,color:'#77c7ff',shape:'arrow',hp:9,speed:7.4,damage:3.8,rate:8,attack:'comet',desc:'Легендарный флагман с максимальной мощью.'}
 ];
-
 let save={
  coins:0,owned:['scout'],chosen:'scout',
  accLvl:1,unlockedLvl:1,campDone:false,upgrades:{},
@@ -409,7 +409,8 @@ for(let i=0;i<4;i++){
   x:rand(60,W-60),y:rand(0,H),
   r:rand(110,180),v:rand(.15,.3),color:'#4a257a'
  });
-}function drawShip(x,y,s,scale=1,enemy=false){
+}
+function drawShip(x,y,s,scale=1,enemy=false){
  if(enemy&&s.dead)return;
 
  ctx.save();
@@ -569,7 +570,10 @@ function waveCount(lvl){
 function levelWaves(lvl){
  if(mode==='endless')return Infinity;
  if(lvl%5===0)return 4;
- return Math.min(25,1+Math.ceil(lvl*0.5));
+ if(lvl<5)return 1+lvl;
+ if(lvl<10)return Math.min(10,lvl);
+ if(lvl<15)return Math.min(15,lvl+1);
+ return Math.min(25,15+Math.round((lvl-15)*2.5));
 }
 
 function spawnNextWave(){
@@ -598,7 +602,7 @@ function hit(a,b,r){
 
 function finish(won=false){
  active=false;
-  paused=false;
+ paused=false;
  document.getElementById('btnPause').style.display='none';
  pointerDown=false;
 
@@ -612,19 +616,30 @@ function finish(won=false){
   bonusText=' Награда за бой: +'+runCoins+' 🪙';
  }
 
- if(won&&campFullRun&&!save.campDone){
-  save.campDone=true;
-  save.coins+=500;
-  save.accLvl++;
-  bonusText=' Полная кампания: +500 🪙 и +1 ур. аккаунта!';
+ if(mode==='campaign'&&won){
+  if(level>=save.unlockedLvl&&level<20){
+   save.unlockedLvl=level+1;
+  }
+  if(level===20&&!save.campDone){
+   save.campDone=true;
+   save.coins+=500;
+   save.accLvl++;
+   bonusText=' Кампания пройдена: +500 🪙 и +1 ур. аккаунта!';
+  }
  }
 
  persist();
  hud();
+
+ if(mode==='campaign'&&won){
+  openCamp();
+  return;
+ }
+
  overlay.style.display='flex';
 
  document.getElementById('ovTitle').textContent=
-  won?'КАМПАНИЯ ПРОЙДЕНА!':'КОРАБЛЬ ПОТЕРЯН';
+  won?'УРОВЕНЬ ПРОЙДЕН!':'КОРАБЛЬ ПОТЕРЯН';
 
  document.getElementById('ovSub').textContent=
   'Сектор: '+level+' · Очки: '+score+'.'+bonusText;
@@ -665,9 +680,8 @@ function background(dt){
 
  ctx.globalAlpha=1;
 }
-
 function loop(t){
-  if(!active||paused)return;
+ if(!active||paused)return;
 
  let dt=Math.min((t-last)/16.67||1,2);
  last=t;
@@ -729,28 +743,16 @@ function loop(t){
  if(between>0){
   between-=dt;
 
-    if(between<=0){
+  if(between<=0){
    if(wave<maxWaves){
     wave++;
-   }else{
-    if(mode==='campaign'&&level>=20){
-     finish(true);
-     return;
-    }
-
-    level++;
-    wave=1;
-    maxWaves=levelWaves(level);
-
-    if(mode==='campaign'&&level>save.unlockedLvl){
-     save.unlockedLvl=level;
-     persist();
-    }
+    spawnNextWave();
+    hud();
+   }else if(mode==='campaign'){
+    finish(true);
+    return;
    }
-
-   spawnNextWave();
-   hud();
-    }
+  }
  }
 
  /* ДВИЖЕНИЕ И ИИ ВРАГОВ */
@@ -935,7 +937,8 @@ function loop(t){
 
  shots=shots.filter(b=>!b.dead);
  enemies=enemies.filter(e=>!e.dead&&e.hp>0);
- hud(); /* ВРАЖЕСКИЕ СНАРЯДЫ */
+ hud();
+ /* ВРАЖЕСКИЕ СНАРЯДЫ */
  for(let i=0;i<enemyShots.length;i++){
   const b=enemyShots[i];
 
@@ -1176,14 +1179,13 @@ function loop(t){
 
  ctx.textAlign='right';
  ctx.fillText(
-      between>0?(wave<maxWaves?'Волна '+wave+(mode==='campaign'?'/'+maxWaves:'')+' пройдена…':'Сектор пройден!'):
+  between>0?(wave<maxWaves?'Волна '+wave+(mode==='campaign'?'/'+maxWaves:'')+' пройдена…':'Сектор пройден!'):
   'Волна: '+wave+(mode==='campaign'?'/'+maxWaves:'')+' · Врагов: '+enemies.length,
   W-13,24
  );
 
  if(active)requestAnimationFrame(loop);
 }
-
 /* ВЗРЫВЫ И ЧАСТИЦЫ */
 function burst(x,y,color){
  try{
@@ -1246,10 +1248,10 @@ function start(m='endless',lvl=1){
  fire=0;
  between=0;
  active=true;
-  paused=false;
+ paused=false;
  document.getElementById('btnPause').style.display='inline-block';
 
-  wave=1;
+ wave=1;
  maxWaves=levelWaves(level);
  spawnNextWave();
 
@@ -1260,14 +1262,16 @@ function start(m='endless',lvl=1){
  hud();
  last=0;
  requestAnimationFrame(loop);
-}function openCamp(){
+}
+
+function openCamp(){
  const g=document.getElementById('lvlGrid');
  g.innerHTML='';
 
  for(let i=1;i<=20;i++){
   let b=document.createElement('button');
   let ok=i<=save.unlockedLvl;
-    let bs=(i%5===0);
+  let bs=(i%5===0);
 
   b.className='lvlBtn'+
    (ok?'':' locked')+
@@ -1440,6 +1444,7 @@ document.getElementById('btnSet').onclick=()=>{
 document.getElementById('closeSet').onclick=()=>{
  document.getElementById('setPanel').style.display='none';
 };
+
 /* ПАУЗА */
 function setPause(state){
  if(!active)return;
@@ -1472,9 +1477,9 @@ document.getElementById('btnQuit').onclick=()=>{
 /* СОХРАНЕНИЯ И ВОССТАНОВЛЕНИЕ МУЗЫКИ */
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-  persist();  
+  persist();
   if(active&&!paused)setPause(true);
-  
+
   if(musicTimer){
    clearInterval(musicTimer);
    musicTimer=null;
