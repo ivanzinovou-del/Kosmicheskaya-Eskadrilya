@@ -1312,6 +1312,7 @@ function renderShop(){
   b.className='card';
 
   b.innerHTML=
+   '<img src="'+s.id+'.png" style="width:68px;height:68px;object-fit:contain;display:block;margin:0 auto 6px">'+
    '<strong style="color:'+s.color+'">◆ '+s.name+'</strong>'+
    '<small>♥ '+s.hp+' · Скорость '+s.speed+
    '<br>Урон '+s.damage+' · Темп '+
@@ -1347,7 +1348,7 @@ function renderHangar(){
   let b=document.createElement('button');
 
   b.className='card'+(chosen?' selected':'');
-
+  '<img src="'+s.id+'.png" style="width:68px;height:68px;object-fit:contain;display:block;margin:0 auto 6px">'+
   b.innerHTML=
    '<strong style="color:'+s.color+'">◆ '+s.name+
    (chosen?' ✓':'')+'</strong>'+
@@ -1368,7 +1369,6 @@ function renderHangar(){
 
 /* ОБНОВЛЕНИЕ ИНТЕРФЕЙСА */
 function hud(){
- accEl.textContent='Акк: '+save.accLvl+' ур.';
  levelEl.textContent='Сектор: '+level;
  scoreEl.textContent='Очки: '+score;
  coinsEl.textContent='🪙 '+(save.coins+(mode==='endless'?runCoins:0));
