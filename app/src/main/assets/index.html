@@ -414,17 +414,20 @@ for(let i=0;i<4;i++){
 const shipSprites={};
 [
  'scout','hawk','tank','phantom','nova','comet',
- 'enemy_scout','enemy_interceptor','enemy_tank','enemy_ghost'
+ 'enemy_scout','enemy_interceptor','enemy_tank','enemy_ghost',
+ 'boss_c1','boss_c2','boss_c3','boss-dragon_c4',
+ 'boss-beetle_e1','boss-supernova_e2'
 ].forEach(key=>{
  const img=new Image();
-  img.onload=()=>{
+ img.onload=()=>{
+  const sz=key.startsWith('boss')?260:160;
   const c=document.createElement('canvas');
-  c.width=160;
-  c.height=160;
+  c.width=sz;
+  c.height=sz;
   const cx=c.getContext('2d');
   cx.imageSmoothingEnabled=true;
   cx.imageSmoothingQuality='high';
-  cx.drawImage(img,0,0,160,160);
+  cx.drawImage(img,0,0,sz,sz);
   shipSprites[key]=c;
  };
  img.src=key+'.png';
