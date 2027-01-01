@@ -413,26 +413,16 @@ for(let i=0;i<4;i++){
 }
 /* ЗАГРУЗКА СПРАЙТОВ КОРАБЛЕЙ С УДАЛЕНИЕМ ЧЁРНОГО ФОНА */
 const shipSprites={};
+function loadSprite(key){
+ if(shipSprites[key])return;
+ const img=new Image();
+ img.onload=()=>{shipSprites[key]=img;};
+ img.src=key+'.png';
+}
 [
  'scout','hawk','tank','phantom','nova','comet',
- 'enemy_scout','enemy_interceptor','enemy_tank','enemy_ghost',
- 'boss_c1','boss_c2','boss_c3','boss-dragon_c4',
- 'boss-beetle_e1','boss-supernova_e2'
-].forEach(key=>{
- const img=new Image();
- img.onload=()=>{
-  const sz=key.startsWith('boss')?260:160;
-  const c=document.createElement('canvas');
-  c.width=sz;
-  c.height=sz;
-  const cx=c.getContext('2d');
-  cx.imageSmoothingEnabled=true;
-  cx.imageSmoothingQuality='high';
-  cx.drawImage(img,0,0,sz,sz);
-  shipSprites[key]=c;
- };
- img.src=key+'.png';
-});
+ 'enemy_scout','enemy_interceptor','enemy_tank','enemy_ghost'
+].forEach(loadSprite);
 
 function drawShip(x,y,s,scale=1,enemy=false){
  if(enemy&&s.dead)return;
