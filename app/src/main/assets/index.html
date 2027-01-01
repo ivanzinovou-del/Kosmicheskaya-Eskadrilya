@@ -1432,10 +1432,20 @@ document.getElementById('btnEnd').onclick=()=>{
 
 document.getElementById('closeMode').onclick=()=>{
  document.getElementById('modePanel').style.display='none';
+ if(!active){
+  document.getElementById('ovTitle').textContent='GALAXION';
+  document.getElementById('ovSub').textContent='Главное меню';
+  overlay.style.display='flex';
+ }
 };
 
 document.getElementById('closeCamp').onclick=()=>{
  document.getElementById('campPanel').style.display='none';
+ if(!active){
+  document.getElementById('ovTitle').textContent='GALAXION';
+  document.getElementById('ovSub').textContent='Главное меню';
+  overlay.style.display='flex';
+ }
  document.getElementById('modePanel').style.display='flex';
 };
 
