@@ -474,12 +474,14 @@ function drawShip(x,y,s,scale=1,enemy=false){
  const key=enemy?('enemy_'+(s.ai||'scout')):(s.id||'scout');
  const spr=shipSprites[key];
 
- if(spr){
-  const size=enemy?(s.ai==='tank'?78:66):(s.id==='tank'?82:72);
+  if(spr){
+  const size=enemy?(s.ai==='tank'?94:80):(s.id==='tank'?98:88);
   const ratio=spr.width/spr.height;
   const dw=ratio<1?size*ratio:size;
   const dh=ratio<1?size:size/ratio;
+  ctx.globalCompositeOperation='screen';
   ctx.drawImage(spr,-dw/2,-dh/2,dw,dh);
+  ctx.globalCompositeOperation='source-over';
  }else{
   ctx.fillStyle=s.color||'#55f2e4';
   ctx.beginPath();
