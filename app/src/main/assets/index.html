@@ -434,7 +434,7 @@ function drawShip(x,y,s,scale=1,enemy=false){
  if(enemy&&s.dead)return;
 
  ctx.save();
- ctx.translate(x,y);
+ ctx.translate(Math.round(x),Math.round(y));
  ctx.scale(scale,scale);
  if(enemy)ctx.rotate(Math.PI);
 
