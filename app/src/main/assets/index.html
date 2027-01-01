@@ -603,10 +603,25 @@ function spawnNextWave(){
 }
 
 function spawnBoss(){
+ const list={
+  5:{id:'boss_c1',name:'ЦЕРБЕР',hp:180},
+  10:{id:'boss_c2',name:'ЛЕВИАФАН',hp:320},
+  15:{id:'boss_c3',name:'ВАЛЬКИРИЯ',hp:480},
+  20:{id:'boss-dragon_c4',name:'ДРАКОН',hp:700}
+ };
+ const endList=[
+  {id:'boss-beetle_e1',name:'ЖУК'},
+  {id:'boss-supernova_e2',name:'СВЕРХНОВА'}
+ ];
+ let info=mode==='campaign'
+  ?(list[level]||list[5])
+  :endList[(Math.floor(wave/10)-1)%2];
+ let maxHp=mode==='campaign'?info.hp:(200+wave*18);
  boss={
-  x:W/2,y:-70,targetY:110,
-  hp:110+level*16,maxHp:110+level*16,
-  phase:0,shotTimer:90
+  id:info.id,name:info.name,
+  x:W/2,y:-95,targetY:125,
+  hp:maxHp,maxHp:maxHp,
+  phase:0,shotTimer:85
  };
  playSound('boss');
 }
