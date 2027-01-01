@@ -1,4 +1,4 @@
-name: Build galaxy APK
+name: Build Kosmicheskaya-Eskadrilya APK
 
 on:
   workflow_dispatch:
