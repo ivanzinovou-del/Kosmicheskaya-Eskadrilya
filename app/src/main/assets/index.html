@@ -462,7 +462,7 @@ function drawShip(x,y,s,scale=1,enemy=false){
   const ratio=spr.width/spr.height;
   const dw=ratio<1?size*ratio:size;
   const dh=ratio<1?size:size/ratio;
-    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingEnabled=false;
   ctx.imageSmoothingQuality='high';
   ctx.drawImage(spr,-dw/2,-dh/2,dw,dh);
  }else{
