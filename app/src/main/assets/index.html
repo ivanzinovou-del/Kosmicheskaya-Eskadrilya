@@ -1348,8 +1348,8 @@ function renderHangar(){
   let b=document.createElement('button');
 
   b.className='card'+(chosen?' selected':'');
-  '<img src="'+s.id+'.png" style="width:68px;height:68px;object-fit:contain;display:block;margin:0 auto 6px">'+
-  b.innerHTML=
+  b.innerHTML= '<img src="'+s.id+'.png" style="width:68px;height:68px;object-fit:contain;display:block;margin:0 auto 6px">'+
+   
    '<strong style="color:'+s.color+'">◆ '+s.name+
    (chosen?' ✓':'')+'</strong>'+
    '<small>♥ '+s.hp+' · Скорость '+s.speed+
