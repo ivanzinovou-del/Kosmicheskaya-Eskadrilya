@@ -57,8 +57,8 @@ jobs:
                       px[x,y] = (r,g,b,int((max(r,g,b)-38)/27*255))
               name = os.path.basename(p)
               if 'enemy' in name:
-              im = ImageEnhance.Brightness(im).enhance(1.35)
-              im = ImageEnhance.Contrast(im).enhance(1.15)
+                  im = ImageEnhance.Brightness(im).enhance(1.35)
+                  im = ImageEnhance.Contrast(im).enhance(1.15)
               sz = 420 if 'boss' in name else 360
               im.thumbnail((sz, sz), Image.Resampling.LANCZOS)
               im.save(p, optimize=True)
