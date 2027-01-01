@@ -416,26 +416,7 @@ const shipSprites={};
 function loadSprite(key){
  if(shipSprites[key])return;
  const img=new Image();
- img.onload=()=>{
-  const c=document.createElement('canvas');
-  c.width=img.width;
-  c.height=img.height;
-  const cx=c.getContext('2d');
-  cx.drawImage(img,0,0);
-  try{
-   const id=cx.getImageData(0,0,c.width,c.height);
-   const d=id.data;
-   for(let i=0;i<d.length;i+=4){
-    const mx=Math.max(d[i],d[i+1],d[i+2]);
-    if(mx<16)d[i+3]=0;
-    else if(mx<36)d[i+3]=Math.round((mx-16)/20*255);
-   }
-   cx.putImageData(id,0,0);
-   shipSprites[key]=c;
-  }catch(e){
-   shipSprites[key]=img;
-  }
- };
+ img.onload=()=>{shipSprites[key]=img;};
  img.src=key+'.png';
 }
 [
@@ -482,7 +463,10 @@ function drawShip(x,y,s,scale=1,enemy=false){
   const ratio=spr.width/spr.height;
   const dw=ratio<1?size*ratio:size;
   const dh=ratio<1?size:size/ratio;
+  ctx.globalCompositeOperation='screen';
   ctx.drawImage(spr,-dw/2,-dh/2,dw,dh);
+  ctx.drawImage(spr,-dw/2,-dh/2,dw,dh);
+  ctx.globalCompositeOperation='source-over';
  }else{
   ctx.fillStyle=s.color||'#55f2e4';
   ctx.beginPath();
