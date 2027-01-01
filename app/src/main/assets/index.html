@@ -410,6 +410,36 @@ for(let i=0;i<4;i++){
   r:rand(110,180),v:rand(.15,.3),color:'#4a257a'
  });
 }
+/* ЗАГРУЗКА СПРАЙТОВ КОРАБЛЕЙ С УДАЛЕНИЕМ ЧЁРНОГО ФОНА */
+const shipSprites={};
+[
+ 'scout','hawk','tank','phantom','nova','comet',
+ 'enemy_scout','enemy_interceptor','enemy_tank','enemy_ghost'
+].forEach(key=>{
+ const img=new Image();
+ img.onload=()=>{
+  try{
+   const c=document.createElement('canvas');
+   c.width=img.width;
+   c.height=img.height;
+   const cx=c.getContext('2d');
+   cx.drawImage(img,0,0);
+   const d=cx.getImageData(0,0,c.width,c.height);
+   const p=d.data;
+   for(let i=0;i<p.length;i+=4){
+    const m=Math.max(p[i],p[i+1],p[i+2]);
+    if(m<18)p[i+3]=0;
+    else if(m<52)p[i+3]=Math.round((m-18)/34*255);
+   }
+   cx.putImageData(d,0,0);
+   shipSprites[key]=c;
+  }catch(e){
+   shipSprites[key]=img;
+  }
+ };
+ img.src=key+'.png';
+});
+
 function drawShip(x,y,s,scale=1,enemy=false){
  if(enemy&&s.dead)return;
 
@@ -424,7 +454,7 @@ function drawShip(x,y,s,scale=1,enemy=false){
   for(let i=0;i<ex;i++){
    let side=(i%2===0?-1:1);
    let tier=Math.floor(i/2)+1;
-   let tx=side*(13+tier*5.5)*player.turretExt;
+   let tx=side*(15+tier*5.5)*player.turretExt;
    let ty=8-(5+tier*2)*player.turretExt;
    ctx.save();
    ctx.translate(tx,ty);
@@ -437,130 +467,29 @@ function drawShip(x,y,s,scale=1,enemy=false){
    ctx.stroke();
    ctx.fillStyle='#8fffff';
    ctx.fillRect(-1.5,-18,3,6);
-   ctx.fillStyle='#ff5e9c';
-   ctx.fillRect(-2,-3,4,3);
    ctx.restore();
   }
  }
 
- /* РЕАКТИВНОЕ ПЛАМЯ ДВИГАТЕЛЕЙ */
- const thrusters={
-  dart:[[-5,15],[5,15]],
-  wing:[[-9,14],[0,17],[9,14]],
-  heavy:[[-13,17],[-5,18],[5,18],[13,17]],
-  twin:[[-8,14],[8,14]],
-  star:[[-10,16],[0,15],[10,16]],
-  arrow:[[-11,15],[0,14],[11,15]]
- };
- const jets=thrusters[s.shape]||[[0,15]];
- jets.forEach(([jx,jy])=>{
-  let fl=rand(11,18);
-  let fg=ctx.createLinearGradient(jx,jy,jx,jy+fl);
-  fg.addColorStop(0,'#ffffff');
-  fg.addColorStop(.35,enemy?'#ff6b9d':'#5ef7ff');
-  fg.addColorStop(1,'transparent');
-  ctx.fillStyle=fg;
+ const key=enemy?('enemy_'+(s.ai||'scout')):(s.id||'scout');
+ const spr=shipSprites[key];
+
+ if(spr){
+  const size=enemy?(s.ai==='tank'?78:66):(s.id==='tank'?82:72);
+  const ratio=spr.width/spr.height;
+  const dw=ratio<1?size*ratio:size;
+  const dh=ratio<1?size:size/ratio;
+  ctx.drawImage(spr,-dw/2,-dh/2,dw,dh);
+ }else{
+  ctx.fillStyle=s.color||'#55f2e4';
   ctx.beginPath();
-  ctx.moveTo(jx-3.5,jy);
-  ctx.lineTo(jx,jy+fl);
-  ctx.lineTo(jx+3.5,jy);
+  ctx.moveTo(0,-24);
+  ctx.lineTo(18,16);
+  ctx.lineTo(0,10);
+  ctx.lineTo(-18,16);
   ctx.closePath();
   ctx.fill();
-
-  /* СОПЛО */
-  ctx.fillStyle='#2a3352';
-  ctx.fillRect(jx-3.5,jy-3,7,4);
- });
-
- /* ОСНОВНОЙ КОРПУС С ОБЪЁМНЫМ ГРАДИЕНТОМ */
- ctx.shadowColor=s.color;
- ctx.shadowBlur=14;
-
- let hullGrad=ctx.createLinearGradient(-26,-26,26,22);
- hullGrad.addColorStop(0,'#ffffff');
- hullGrad.addColorStop(.28,s.color);
- hullGrad.addColorStop(.78,enemy?'#5c1632':'#1b2e59');
- hullGrad.addColorStop(1,'#0d152b');
-
- ctx.fillStyle=hullGrad;
- ctx.strokeStyle=enemy?'#ffc2d6':'#d6fbff';
- ctx.lineWidth=1.6;
-
- const paths={
-  dart:[[0,-29],[6,-14],[22,12],[18,18],[7,13],[4,18],[-4,18],[-7,13],[-18,18],[-22,12],[-6,-14]],
-  wing:[[0,-26],[7,-12],[14,-6],[32,12],[29,19],[13,13],[6,18],[-6,18],[-13,13],[-29,19],[-32,12],[-14,-6],[-7,-12]],
-  heavy:[[0,-25],[11,-21],[21,-11],[27,10],[22,20],[10,18],[0,14],[-10,18],[-22,20],[-27,10],[-21,-11],[-11,-21]],
-  twin:[[-7,-27],[-2,-13],[2,-13],[7,-27],[12,-10],[24,12],[19,18],[8,13],[0,9],[-8,13],[-19,18],[-24,12],[-12,-10]],
-  star:[[0,-30],[7,-13],[28,-9],[15,4],[22,21],[8,14],[0,19],[-8,14],[-22,21],[-15,4],[-28,-9],[-7,-13]],
-  arrow:[[0,-32],[9,-15],[17,-8],[27,15],[18,19],[7,12],[0,17],[-7,12],[-18,19],[-27,15],[-17,-8],[-9,-15]]
- };
-
- let pts=paths[s.shape]||paths.dart;
- ctx.beginPath();
- pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
- ctx.closePath();
- ctx.fill();
- ctx.stroke();
- ctx.shadowBlur=0;
-
- /* БРОНЕПЛАСТИНЫ И НЕОНОВЫЕ ПОЛОСЫ НА КРЫЛЬЯХ */
- ctx.strokeStyle=s.color;
- ctx.lineWidth=1.8;
- ctx.beginPath();
- if(s.shape==='heavy'){
-  ctx.moveTo(-16,-12);ctx.lineTo(-16,13);
-  ctx.moveTo(16,-12);ctx.lineTo(16,13);
-  ctx.moveTo(-11,2);ctx.lineTo(11,2);
- }else if(s.shape==='twin'){
-  ctx.moveTo(-7,-22);ctx.lineTo(-7,10);
-  ctx.moveTo(7,-22);ctx.lineTo(7,10);
- }else{
-  ctx.moveTo(-6,-6);ctx.lineTo(-17,11);
-  ctx.moveTo(6,-6);ctx.lineTo(17,11);
  }
- ctx.stroke();
-
- /* БОРТОВЫЕ ПУШКИ НА КРЫЛЬЯХ */
- ctx.fillStyle='#a8c5ff';
- if(s.shape==='wing'||s.shape==='arrow'||s.shape==='star'){
-  ctx.fillRect(-21,2,2.5,9);
-  ctx.fillRect(18.5,2,2.5,9);
- }
- if(s.shape==='heavy'){
-  ctx.fillRect(-23,-4,3.5,12);
-  ctx.fillRect(19.5,-4,3.5,12);
- }
-
- /* ДЕТАЛИЗИРОВАННАЯ КАБИНА ПИЛОТА С БЛИКОМ */
- let glassGrad=ctx.createLinearGradient(-4,-12,4,4);
- glassGrad.addColorStop(0,enemy?'#ff477e':'#7af8ff');
- glassGrad.addColorStop(.5,enemy?'#800f2f':'#184e8a');
- glassGrad.addColorStop(1,'#09142e');
-
- ctx.fillStyle=glassGrad;
- ctx.strokeStyle='#ffffffcc';
- ctx.lineWidth=1.2;
- ctx.beginPath();
- if(s.shape==='heavy'){
-  ctx.roundRect(-6,-11,12,11,4);
- }else{
-  ctx.ellipse(0,-6,4.5,9.5,0,0,Math.PI*2);
- }
- ctx.fill();
- ctx.stroke();
-
- /* БЛИК НА СТЕКЛЕ КАБИНЫ */
- ctx.fillStyle='#ffffffaa';
- ctx.beginPath();
- ctx.ellipse(-1.5,-8.5,1.3,4,-.2,0,Math.PI*2);
- ctx.fill();
-
- /* НОСОВОЙ СЕНСОР / ОГОНЬКИ НА КРЫЛЬЯХ */
- ctx.fillStyle=enemy?'#ff3b6b':'#55ff99';
- ctx.beginPath();
- ctx.arc(-18,12,1.6,0,Math.PI*2);
- ctx.arc(18,12,1.6,0,Math.PI*2);
- ctx.fill();
 
  ctx.restore();
 }
